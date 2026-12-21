@@ -170,6 +170,7 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
       <button class="btn" id="bLoad">불러오기</button>
       <button class="btn" id="bSample">예시 채우기</button>
       <button class="btn" id="bReset">비우기</button>
+      <button class="btn" id="bBackup">백업</button>
     </div>
     <div class="checks" id="checks" aria-live="polite"></div>
     <form class="panel" id="form" autocomplete="off"></form>
@@ -1553,6 +1554,55 @@ $('paper').addEventListener('click', e => {
 });
 $('edBar').addEventListener('click', e => { if (e.target.dataset.act === 'editOff') { state.editing = false; drawPreview(); } });
 $('bEdit').onclick = () => { state.editing = !state.editing; drawPreview(); if (state.editing) toast('점선 문단을 눌러 고치세요'); };
+/* ---- backup: everything this browser remembers, as one JSON file ---- */
+const BK_KEYS = ['cw.clauses', 'cw.inds', 'cw.presetEdits', 'cw.company', 'cw.firm', 'cw.drafts'];
+function bkSummary(o) {
+  const cl = o['cw.clauses'] || {};
+  const n = Object.values(cl).reduce((a, sc) => a + Object.values(sc).reduce((b, l) => b + l.length, 0), 0);
+  return `고친 조항 ${n}개 · 직접 만든 업종 ${(o['cw.inds'] || []).length}개 · 업종 기본 문구 ${Object.keys(o['cw.presetEdits'] || {}).length}개 업종 · 초안 ${(o['cw.drafts'] || []).length}개${o['cw.company']?.coName ? ' · 회사 정보' : ''}`;
+}
+const bkNow = () => Object.fromEntries(BK_KEYS.map(k => [k, store.get(k, null)]).filter(([, v]) => v !== null && v !== ''));
+function backupDialog() {
+  dialog('백업', `<p class="note">이 브라우저에 저장된 업종별 조항 편집, 직접 만든 업종, 업종 기본 문구, 회사 정보, 초안을 파일 하나로 받아 다른 기기에서 불러올 수 있어요. 주민등록번호는 초안에 저장되지 않으므로 백업에도 들어가지 않습니다.</p>
+<p style="margin:10px 0 4px"><b>지금 저장된 것</b><br><span class="note">${esc(bkSummary(bkNow()))}</span></p>
+<div class="bar" style="margin:8px 0 16px"><button type="button" class="btn pri" data-bkout="1">백업 파일 받기</button><button type="button" class="btn" data-bkcopy="1">백업 내용 복사</button></div>
+<p style="margin:0 0 4px"><b>불러오기</b> <span class="note">— 지금 내용에 합칩니다. 같은 문단·업종은 백업 쪽으로 바뀝니다.</span></p>
+<div class="bar" style="margin:0 0 8px"><label class="btn" style="display:inline-flex;align-items:center;position:relative">백업 파일 고르기<input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+<label class="f"><span style="font-size:14px">파일을 고를 수 없으면 복사한 백업 내용을 붙여 넣으세요</span><textarea id="bkText" rows="3" placeholder='{"app":"contract-writer", …}'></textarea></label>
+<div class="bar" style="margin:8px 0 0"><button type="button" class="btn" data-bkin="1">붙여 넣은 내용 불러오기</button></div>`);
+  $('bkFile').onchange = async e => { const f = e.target.files?.[0]; if (f) importBackup(await f.text()); };
+}
+function importBackup(text) {
+  let o; try { o = JSON.parse(text); } catch { toast('백업 내용을 읽을 수 없어요. 파일 전체를 그대로 넣어 주세요'); return; }
+  if (o?.app !== 'contract-writer' || typeof o.data !== 'object') { toast('계약서 작성기 백업 파일이 아니에요'); return; }
+  const d = o.data;
+  const cl = CL();
+  for (const sc in d['cw.clauses'] || {}) { cl[sc] ||= {}; for (const art in d['cw.clauses'][sc]) {
+    const mine = cl[sc][art] || [], theirs = d['cw.clauses'][sc][art] || [];
+    cl[sc][art] = [...mine.filter(x => !theirs.some(y => y.orig === x.orig)), ...theirs];
+  } }
+  const inds = customInds(); for (const x of d['cw.inds'] || []) { const i = inds.findIndex(y => y.id === x.id); if (i >= 0) inds[i] = x; else inds.push(x); }
+  const pe = store.get('cw.presetEdits', {}); for (const k in d['cw.presetEdits'] || {}) pe[k] = { ...(pe[k] || {}), ...d['cw.presetEdits'][k] };
+  const dr = store.get('cw.drafts', []); for (const x of d['cw.drafts'] || []) if (!dr.some(y => y.id === x.id)) dr.push(x);
+  dr.sort((a, b) => b.id - a.id);
+  const ok = [store.set('cw.clauses', cl), store.set('cw.inds', inds), store.set('cw.presetEdits', pe), store.set('cw.drafts', dr.slice(0, 80)),
+    d['cw.company'] ? store.set('cw.company', d['cw.company']) : true, d['cw.firm'] ? store.set('cw.firm', d['cw.firm']) : true].every(Boolean);
+  if (!ok) { toast('이 브라우저는 저장을 막고 있어요'); return; }
+  const co = d['cw.company'] || {};
+  for (const k in state.data) { const x = state.data[k]; COMPANY_KEYS.forEach(c => { if (c in x && !x[c] && co[c]) x[c] = co[c]; }); if ('firm' in x && !x.firm && d['cw.firm']) x.firm = d['cw.firm']; }
+  $('dlg').close(); drawForm(); drawPreview();
+  toast(`불러왔어요 — ${bkSummary(d)}`);
+}
+async function exportBackup(copy) {
+  const t = new Date(), stamp = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`;
+  const text = JSON.stringify({ app: 'contract-writer', v: 1, at: t.toISOString(), data: bkNow() }, null, 1);
+  if (copy) { try { await navigator.clipboard.writeText(text); toast('백업 내용을 복사했어요. 다른 기기의 「백업」 창에 붙여 넣으세요'); } catch { $('bkText').value = text; $('bkText').select(); toast('아래 칸의 내용을 직접 복사하세요'); } return; }
+  const blob = new Blob([text], { type: 'application/json' }), name = `계약서작성기_백업_${stamp}.json`;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); toast('백업 파일을 저장했어요'); } catch { toast('저장이 취소되었어요'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('백업 파일을 내려받았어요');
+}
+$('bBackup').onclick = backupDialog;
 const exitEdit = () => { if (state.editing) { state.editing = false; drawPreview(); } };
 
 /* ---- industries: add, manage, save wording as the industry default ---- */
@@ -1592,6 +1642,8 @@ $('vPrev').onclick = () => setView('preview');
 $('dlgX').onclick = () => $('dlg').close();
 $('dlgB').addEventListener('click', e => {
   const ds = e.target.dataset;
+  if (ds.bkout || ds.bkcopy) { exportBackup(!!ds.bkcopy); return; }
+  if (ds.bkin) { importBackup($('bkText').value); return; }
   if (ds.newind) {
     const name = $('niName').value.trim(); if (!name) { $('niName').focus(); return; }
     const id = 'c' + Date.now().toString(36);
