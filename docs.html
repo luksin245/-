@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>계약서 작성기</title>
-<meta name="claude:search" content="근로계약서, 비밀유지서약서 및 경업금지약정서, 업무용역계약서, 합의서, 퇴직위로금 지급확인서, 미사용 연차수당 포기확인서, 본채용 거부 통지서, 수습평가서를 빈칸만 채워 만드는 한국어 노무 서류 작성 도구. 갑·을 당사자 표, ①② 항 번호, 노란 컨설팅 메모 상자가 들어간 A4 미리보기가 입력과 함께 채워지고, 고정OT 임금표와 수습 평가 점수를 자동 계산한다. 최저임금, 위약금 예정 금지, 경업 기간·반경, 근로자성, 연차수당 포기 시점 같은 법적 위험을 경고로 알려 준다. 병원·학원·일반 사업장 문구 프리셋, 초안 저장, Word 받기와 인쇄를 지원한다.">
+<meta name="claude:search" content="근로계약서, 비밀유지서약서 및 경업금지약정서, 업무용역계약서, 합의서, 퇴직위로금 지급확인서, 미사용 연차수당 포기확인서, 본채용 거부 통지서, 수습평가서, 고객 수정 요청에 답하는 검토의견서를 빈칸만 채워 만드는 한국어 노무 서류 작성 도구. 갑·을 당사자 표, ①② 항 번호, 노란 컨설팅 메모 상자가 들어간 A4 미리보기가 입력과 함께 채워지고, 고정OT 임금표와 수습 평가 점수를 자동 계산한다. 최저임금, 위약금 예정 금지, 경업 기간·반경, 근로자성, 연차수당 포기 시점 같은 법적 위험을 경고로 알려 준다. 병원·학원·일반 사업장 문구 프리셋, 초안 저장, Word 받기와 인쇄를 지원한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -96,6 +96,15 @@ textarea{min-height:84px;resize:vertical;line-height:1.5}
 .paper .sg p span:last-child{flex:none}
 .paper .box{border:1px solid #cfcfcf;padding:12px 14px;margin:8px 0 16px;min-height:3.5em}
 .paper .foot{font-size:12px;color:#555;margin-top:18px}
+.paper .kick{text-align:center;color:#7a1414;font-weight:800;letter-spacing:.5em;font-size:12px;margin:0 0 2px;padding-inline-start:.5em}
+.paper h3.sec{font-size:15.5px;color:#7a1414;border-bottom:2px solid #7a1414;padding-bottom:3px;margin:26px 0 8px}
+.paper table.rv th{width:11%;vertical-align:top}
+.paper table.rv td p{margin:0 0 5px}
+.paper .rl{font-size:12px;font-weight:700;color:#555;margin:6px 0 2px!important}
+.paper .box.old{background:#f6f6f6;color:#555;margin:0 0 6px;min-height:0;padding:8px 12px}
+.paper .box.new{border-left:3px solid #7a1414;margin:0 0 6px;min-height:0;padding:8px 12px}
+.paper .tg{display:inline-block;font-size:11.5px;font-weight:700;line-height:1.5;padding:0 6px;border:1px solid;border-radius:3px;vertical-align:1px;white-space:nowrap}
+.paper .tg.ok{color:#16794a}.paper .tg.mid{color:#a35a00}.paper .tg.no{color:#c2310d}.paper .tg.info{color:#555}
 .paper .pb{break-before:page;border-top:2px dashed #ccc;margin-top:36px;padding-top:24px}
 
 .mswitch{display:none}
@@ -1126,7 +1135,137 @@ const EVAL = {
   }
 };
 
-const TYPES = [EMP, NCN, SVC, AGR, CONSOL, LEAVE, REJECT, EVAL];
+/* ---- 검토의견서: a variable list of client requests, each answered 요청 → 검토 → 반영 ---- */
+const RV_MAX = 20;
+const RV_RES = ['반영', '조건부 반영', '일부 반영', '의견', '선택 필요', '권하지 않음', '반영 어려움'];
+const RV_TONE = {'반영':'ok', '조건부 반영':'mid', '일부 반영':'mid', '의견':'info', '선택 필요':'info', '권하지 않음':'no', '반영 어려움':'no'};
+const RV_F = ['title', 'scope', 'res', 'where', 'src', 'req', 'rev', 'sum', 'cur', 'nw', 'tail'];
+const rk = (i, f) => `i${i}_${f}`;
+const rv = (d, i, f) => val(d, rk(i, f));
+const rvN = d => Math.min(RV_MAX, Math.max(1, num(d.n) || 1));
+// one line per paragraph; "라벨: 내용" lines get a bold label, "※" lines are set small
+const rvPara = s => lines(s).map(l => {
+  const m = l.match(/^([^:：]{2,16})[:：]\s+(.+)$/);
+  if (/^※/.test(l)) return `<p><small>${esc(l)}</small></p>`;
+  return m ? `<p><b>${esc(m[1])}:</b> ${esc(m[2])}</p>` : `<p>${esc(l)}</p>`;
+}).join('');
+const rvBr = s => esc(s).replace(/\n/g, '<br>');
+const rvFirst = s => { const l = lines(s)[0] || ''; const m = l.match(/^.*?다\./); return m ? m[0] : l; };
+const RV_RISK = [
+  [/자동\s*(종료|해지|퇴사)/, '「자동 종료」라고 써도 실제로는 해고로 판단됩니다. 「해지할 수 있다」로 쓰고 해고 절차(서면 통지·예고)를 따르세요.'],
+  [/모든\s*불이익/, '「모든 불이익을 감수」 같은 막연한 문구는 징계·해고의 근거가 되기 어렵습니다. 징계 종류와 사유를 구체적으로 정하세요.'],
+  [/위약(금|벌)|손해배상\s*예정/, '근로계약에 위약금·손해배상액을 미리 정하면 근로기준법 제20조 위반입니다.'],
+  [/임금.{0,6}(공제|상계)/, '임금 공제는 법령이나 단체협약에 근거가 있어야 합니다(근로기준법 제43조). 근로자 동의만으로는 부족할 수 있습니다.'],
+  [/퇴직금.{0,8}(포함|미지급|없음|지급하지)/, '퇴직금을 임금에 포함하거나 미리 포기하게 하는 약정은 무효입니다.'],
+  [/연차.{0,10}(승인|허가)을?\s*(받|얻)/, '연차를 승인받아야만 쓰게 하면 연차 사용을 막는 것으로 볼 수 있습니다. 「신청」으로 하고 시기변경권(제60조⑤)으로 조정하세요.']
+];
+const REVIEW = {
+  id: 'review', name: '검토의견서',
+  groups: [
+    {t:'수신 · 발신', f:[
+      {k:'toOrg', l:'수신 사업장', w:1}, {k:'toName', l:'수신인 성명'}, {k:'honor', l:'호칭', def:'대표님'},
+      {k:'firm', l:'발신 기관', hint:'한 번 적으면 다음부터 자동으로 채워집니다.'}, {k:'signDate', l:'작성일', type:'date'}
+    ]},
+    {t:'머리말', f:[
+      {k:'title', l:'제목', def:'근로계약서 수정 요청사항 검토 의견', w:1},
+      {k:'reqWhen', l:'요청 시점', hint:'예) 12/8(12:24, 13:21)'}, {k:'reqVia', l:'기본 요청 경로', hint:'예) 12/8 채널톡 — 항목마다 따로 적을 수도 있어요.'},
+      {k:'subject', l:'요청 대상', def:'수정사항', hint:'"요청하신 ○○ 4건" 자리에 들어갑니다.'},
+      {k:'intro', l:'머리말 직접 쓰기(선택)', type:'textarea', w:1, hint:'비우면 요청 시점·건수로 자동 작성됩니다.'},
+      {k:'legend', l:'적용 표시 설명(선택)', w:1, hint:'예) [공통] 4부 모두 / [중등] 류○○·강○○'}
+    ]},
+    ...Array.from({length: RV_MAX}, (_, i) => ({
+      t:`검토 항목 ${i + 1}`, show:d => i < rvN(d),
+      btn:d => rvN(d) > 1 ? `<button type="button" class="mini" data-act="delItem" data-i="${i}">이 항목 삭제</button>` : '',
+      f:[
+        {k:rk(i,'title'), l:'요청 요지', w:1, hint:'예) 근로장소에 「갑의 사업장」 명시'},
+        {k:rk(i,'scope'), l:'적용 대상', hint:'예) 공통 / 중등 / 김○○'},
+        {k:rk(i,'res'), l:'검토 결과', type:'select', opts:RV_RES.map(r => [r, r]), def:'반영'},
+        {k:rk(i,'where'), l:'반영 위치', hint:'예) 제1조① 근로장소 / 제3조⑨ 신설'},
+        {k:rk(i,'src'), l:'요청 경로', hint:'비우면 기본 요청 경로'},
+        {k:rk(i,'req'), l:'요청 내용', type:'textarea', w:1},
+        {k:rk(i,'rev'), l:'검토 의견', type:'textarea', w:1, hint:'한 줄에 한 문단. "참고: …"처럼 쓰면 앞말이 굵게, "※"로 시작하면 작게 나옵니다.'},
+        {k:rk(i,'sum'), l:'한눈에 보기 요약(선택)', w:1, hint:'비우면 검토 의견의 첫 문장이 들어갑니다.'},
+        {k:rk(i,'cur'), l:'현행 문안', type:'textarea', w:1, hint:'비우면 「신설」로 표시됩니다.'},
+        {k:rk(i,'nw'), l:'수정 문안', type:'textarea', w:1},
+        {k:rk(i,'tail'), l:'반영 부연(선택)', type:'textarea', w:1, hint:'예) ※ 13번을 반영하는 경우 끝에 「…」를 덧붙입니다.'}
+      ]
+    })),
+    {t:'항목 추가', f:[{k:'n', type:'btn', def:'1'}]},
+    {t:'확인 부탁드릴 사항', f:[
+      {k:'confirm', l:'회신받을 사항(한 줄에 하나)', type:'textarea', w:1, hint:'번호는 자동으로 붙습니다.'},
+      {k:'closing', l:'맺음말(선택)', type:'textarea', w:1, hint:'비우면 "회신 주시면 수정본을 전달해 드리겠습니다" 문장이 들어갑니다.'}
+    ]}
+  ],
+  sample: {toOrg:'새벽별국어학원 서초원', toName:'문지아', honor:'대표님', signDate:'2026-12-21', reqWhen:'12/18(10:05, 15:40)', reqVia:'12/18 카카오톡', subject:'수정사항', legend:'[공통] 3부 모두 / [초등] 초등 강사 2명',
+    n:'4',
+    i0_title:'근로장소에 「갑의 사업장」 명시', i0_scope:'공통', i0_res:'반영', i0_where:'제1조① 근로장소',
+    i0_req:'제1조 제1항 근로장소가 "갑 또는 갑이 지정하는 장소"로 되어 있는데, 학원 주소가 빠진 것인지 확인.',
+    i0_rev:'요청하신 대로 반영하겠습니다.\n학원 외 장소(설명회장 등)에서 일하는 경우도 있어 「업무상 필요에 따라 지정하는 장소」를 함께 둡니다.',
+    i0_cur:'갑 또는 갑이 지정하는 장소', i0_nw:'갑의 사업장(서울특별시 서초구 서초대로 100, 5층) 및 갑이 업무상 필요에 따라 지정하는 장소(학원 설명회 장소 등)',
+    i1_title:'업무가 많을 때 휴게시간 보장 및 연장근무 승인', i1_scope:'공통', i1_res:'조건부 반영', i1_where:'제3조⑨ 신설',
+    i1_req:'첨삭·상담이 많아 근로시간 안에 끝내기 어려울 때 조교를 채용하고, 휴게시간은 반드시 지킨다는 내용을 넣을 수 있는지.',
+    i1_rev:'휴게시간 보장 문구를 반영하겠습니다.\n「조교를 채용한다」를 학원의 의무로 쓰면 채용하지 못한 경우 계약 위반이라는 주장이 나올 수 있어, 필요한 경우 보조 인력을 배치할 수 있다는 방식으로 작성했습니다.\n연장근무 사전 승인: 연장근무는 대표님의 사전 승인을 받은 경우에만 인정하는 것으로 함께 넣습니다.\n※ 승인 없이 한 연장근무라도 학원이 알면서 그대로 두었다면 연장근무로 인정될 수 있습니다.',
+    i1_nw:'⑨ 갑은 휴게시간 중 을에게 업무를 지시하지 아니하며, 업무가 많아 소정근로시간 안에 마치기 어려운 경우 업무량 조정, 보조 인력의 배치 등 필요한 조치를 할 수 있다. 연장근로는 갑의 사전 승인을 받은 경우에만 인정한다.',
+    i2_title:'초등 강사 계약기간 2026.7.1~2027.6.27', i2_scope:'초등', i2_res:'권하지 않음', i2_where:'제2조①', i2_src:'12/18 15:40 카카오톡',
+    i2_req:'초등 강사 한 분은 출근이 늦어졌으므로 7월 1일~2027년 6월 27일로 정하고 싶음.',
+    i2_rev:'2026.7.1~2027.6.27은 1년에서 3일이 모자랍니다.\n퇴직금은 계속근로 1년 이상이 요건이라, 퇴직금을 피하려고 기간을 정한 것으로 보일 수 있습니다. 계약을 갱신하면 근속기간이 이어지므로 비용을 줄이는 효과도 없습니다.\n권장안: 2026.7.1~2027.6.30의 1년 계약 또는 현행(기간의 정함 없음) 유지',
+    i2_sum:'1년에서 3일이 모자라 퇴직금 회피로 보일 수 있습니다.',
+    i2_cur:'■ 기간의 정함이 없음 / ① 2026. 7. 1. ~', i2_nw:'■ 기간의 정함이 있음 / ① 2026. 7. 1. ~ 2027. 6. 30.',
+    i3_title:'「모든 불이익을 감수한다」에 해고가 포함되는지', i3_scope:'공통', i3_res:'의견', i3_where:'제10조④',
+    i3_req:'제10조 제4항 "모든 불이익을 감수한다"에 해고도 포함되는지 확인.',
+    i3_rev:'이 문구가 있다고 해서 해고가 당연히 정당해지지는 않습니다.\n해고는 사유와 징계 수위가 적정한지로 판단하므로, 막연한 문구보다 「위반 정도에 따라 징계할 수 있다」로 쓰고 징계 종류를 정해 두는 편이 학원에 유리합니다.',
+    i3_cur:'④ 을은 임금과 관련한 내용 일체를 기밀로 유지하며, 이를 위반할 시에는 모든 불이익을 감수한다.',
+    i3_nw:'④ 을은 업무상 알게 된 다른 근로자의 임금 정보를 누설하지 아니한다. 이를 위반한 경우 갑은 위반의 정도에 따라 견책, 감봉, 정직, 해고 중에서 징계할 수 있다.',
+    confirm:'초등 강사 계약기간: ① 2026.7.1~2027.6.30 / ② 현행처럼 기간 정함 없음 중 선택\n제10조④ 수정과 징계 종류 신설에 동의하시는지'},
+  checks(d) {
+    const n = rvN(d), c = [], cnt = {};
+    for (let i = 0; i < n; i++) {
+      const r = rv(d, i, 'res') || '반영'; cnt[r] = (cnt[r] || 0) + 1;
+      const no = `${i + 1}번`;
+      if (!rv(d, i, 'title')) c.push(['w', `${no}: 요청 요지를 적으세요.`]);
+      if (!rv(d, i, 'rev')) c.push(['w', `${no}: 검토 의견이 비어 있습니다.`]);
+      if (/반영$/.test(r) && r !== '반영 어려움' && !rv(d, i, 'nw') && !rv(d, i, 'where')) c.push(['w', `${no}: 「${r}」이면 반영 위치나 수정 문안을 적어 주세요.`]);
+      for (const [re, msg] of RV_RISK) if (re.test(rv(d, i, 'nw'))) c.push(['w', `${no} 수정 문안: ${msg}`]);
+    }
+    if (cnt['선택 필요'] && !lines(d.confirm).length) c.push(['w', '「선택 필요」 항목이 있습니다. 확인 부탁드릴 사항에 고를 내용을 적어 주세요.']);
+    const all = Object.values(d).filter(v => typeof v === 'string').join('\n');
+    if (/\d{6}\s*-\s*[1-8]\d{6}/.test(all)) c.push(['w', '주민등록번호 형식이 보입니다. 검토의견서에는 넣지 말고 가려 주세요.']);
+    if (!val(d, 'signDate')) c.push(['w', '작성일을 넣으세요.']);
+    c.unshift(['', `검토 ${n}건 · ` + RV_RES.filter(r => cnt[r]).map(r => `${r} ${cnt[r]}`).join(' · ')]);
+    return c;
+  },
+  render(d) {
+    const n = rvN(d), honor = val(d, 'honor') || '대표님';
+    const tag = r => `<span class="tg ${RV_TONE[r] || 'info'}">${esc(r)}</span>`;
+    const scope = i => rv(d, i, 'scope') ? ` <small>[${esc(rv(d, i, 'scope'))}]</small>` : '';
+    const conf = lines(d.confirm);
+    const intro = val(d, 'intro') ? rvPara(d.intro)
+      : `<p>${esc(honor)}께서 ${val(d,'reqWhen') ? esc(d.reqWhen) + ' ' : ''}요청하신 ${esc(val(d,'subject') || '수정사항')} ${n}건을 항목별로 검토했습니다. 항목마다 ${esc(honor)} 요청 → 검토 결과 → 조항 반영 순서로 정리했습니다.</p>`;
+    const closing = val(d, 'closing') ? rvPara(d.closing) : conf.length ? `<p>마지막 「확인 부탁드릴 사항」에 회신 주시면 수정본을 제작하여 전달해 드리겠습니다.</p>` : '';
+    const ov = Array.from({length: n}, (_, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${C(d, rk(i,'title'))}${scope(i)}</td><td style="text-align:left">${tag(rv(d,i,'res') || '반영')} ${esc(rv(d,i,'sum') || rvFirst(rv(d,i,'rev')))}</td><td>${C(d, rk(i,'where'))}</td></tr>`).join('');
+    const items = Array.from({length: n}, (_, i) => {
+      const cur = rv(d, i, 'cur'), nw = rv(d, i, 'nw'), tail = rv(d, i, 'tail'), where = rv(d, i, 'where');
+      const src = rv(d, i, 'src') || val(d, 'reqVia');
+      const refl = cur || nw || tail || where ? `${where ? `<p><b>(${esc(where)})</b></p>` : ''}${cur ? `<p class="rl">현행</p><div class="box old">${rvBr(cur)}</div>` : ''}${nw ? `<p class="rl">${cur ? '수정' : '신설'}</p><div class="box new">${rvBr(nw)}</div>` : ''}${tail ? rvPara(tail) : ''}` : '<p>조항 변경 없음</p>';
+      return `<h4><em>${i + 1}</em>&ensp;${T(d, rk(i,'title'))}${scope(i)} ${tag(rv(d,i,'res') || '반영')}</h4>
+<table class="rv"><tr><th>요청</th><td>${src ? `<p><small>${esc(honor)} 요청 · ${esc(src)}</small></p>` : ''}${rvPara(rv(d,i,'req')) || BL}</td></tr>
+<tr><th>검토</th><td>${rvPara(rv(d,i,'rev')) || BL}</td></tr>
+<tr><th>반영</th><td>${refl}</td></tr></table>`;
+    }).join('');
+    return `<p class="kick">REVIEW</p><h2 class="long">${esc(val(d,'title') || '검토 의견')}</h2>
+<table><tr><th style="width:12%">수신</th><td>${C(d,'toOrg')} ${C(d,'toName')} ${esc(honor)}</td><th style="width:12%">발신</th><td style="width:22%">${C(d,'firm')}</td></tr>
+<tr><th>작성일</th><td colspan="3">${DC(d,'signDate') || BL}</td></tr></table>
+${intro}${closing}
+<h3 class="sec">한눈에 보기</h3>
+<table class="c"><tr><th style="width:6%">No</th><th style="width:30%">요청</th><th>검토 결과</th><th style="width:18%">반영 위치</th></tr>${ov}</table>
+${val(d,'legend') ? `<p><small>적용 표시: ${esc(d.legend)}</small></p>` : ''}
+<h3 class="sec">항목별 검토 결과와 조항 반영</h3>${items}
+${conf.length ? `<h3 class="sec">확인 부탁드릴 사항</h3>${conf.map((l, i) => `<p class="it top">${i + 1}. ${esc(l)}</p>`).join('')}` : ''}
+<p class="sl" style="margin-top:28px">${DC(d,'signDate') ? DC(d,'signDate') + '<br>' : ''}<b>${C(d,'firm') || BL}</b></p>`;
+  }
+};
+
+const TYPES = [EMP, NCN, SVC, AGR, CONSOL, LEAVE, REJECT, EVAL, REVIEW];
 
 /* ================= state ================= */
 const COMPANY_KEYS = COMPANY.map(f => f.k);
@@ -1153,6 +1292,7 @@ function fieldHTML(f, d) {
     const w = wage(d);
     return `<div class="calc w" id="${id}">${w.base ? `통상시급 <b>${won(w.hourly)}원</b> · 고정연장 ${won(w.otPay)}원 · 고정휴일 ${won(w.holPay)}원 → 월 <b>${won(w.total)}원</b>, 연봉 <b>${won(w.year)}원</b>` : '기본급을 넣으면 수당과 연봉이 자동 계산됩니다.'}</div>`;
   }
+  if (f.type === 'btn') { const n = rvN(d); return `<div class="w" style="display:flex;align-items:center;gap:12px"><button type="button" class="btn" data-act="addItem"${n >= RV_MAX ? ' disabled' : ''}>＋ 검토 항목 추가</button><small class="hint">${n} / ${RV_MAX}건</small></div>`; }
   if (f.type === 'score') return `<div class="calc w" id="${id}">합계 <b>${Math.round(score(d))}점</b> / 100</div>`;
   const label = esc(evalv(f.l, d)); const hint = f.hint ? `<small>${esc(f.hint)}</small>` : '';
   const cls = `f${f.w ? ' w' : ''}`;
@@ -1165,7 +1305,7 @@ function fieldHTML(f, d) {
 }
 function drawForm() {
   const d = data(); const t = cur();
-  $('form').innerHTML = t.groups.filter(g => !g.show || g.show(d)).map(g => `<fieldset><legend>${esc(g.t)}${g.company ? '<button type="button" class="mini" data-act="saveCo">회사 정보 기억하기</button>' : ''}</legend><div class="grid">${g.f.filter(f => !f.show || f.show(d)).map(f => fieldHTML(f, d)).join('')}</div></fieldset>`).join('');
+  $('form').innerHTML = t.groups.filter(g => !g.show || g.show(d)).map(g => `<fieldset><legend>${esc(g.t)}${g.company ? '<button type="button" class="mini" data-act="saveCo">회사 정보 기억하기</button>' : ''}${g.btn ? g.btn(d) : ''}</legend><div class="grid">${g.f.filter(f => !f.show || f.show(d)).map(f => fieldHTML(f, d)).join('')}</div></fieldset>`).join('');
 }
 function drawTabs() {
   $('tabs').innerHTML = TYPES.map(t => `<button role="tab" aria-selected="${t.id === state.cur}" data-tab="${t.id}">${t.name}</button>`).join('');
@@ -1198,13 +1338,13 @@ function onInput(e) {
 /* ================= actions ================= */
 const toast = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); };
 function dialog(title, html) { $('dlgT').textContent = title; $('dlgB').innerHTML = html; $('dlg').showModal(); }
-function fileName() { const d = data(); return `${cur().name.replace(/[·\s]/g, '')}_${(val(d,'emName') || val(d,'bName') || val(d,'aName') || '초안').replace(/[\\/:*?"<>|]/g, '')}`; }
+function fileName() { const d = data(); return `${cur().name.replace(/[·\s]/g, '')}_${(val(d,'emName') || val(d,'bName') || val(d,'aName') || val(d,'toOrg') || '초안').replace(/[\\/:*?"<>|]/g, '')}`; }
 const DOC_CSS = `@page{size:21cm 29.7cm;margin:1.8cm 1.6cm}body{font-family:"맑은 고딕","Malgun Gothic",sans-serif;font-size:10pt;line-height:1.7;color:#222}
 h2{text-align:center;color:#7a1414;font-size:20pt;letter-spacing:6pt;margin:0 0 10pt}h3{font-size:10pt;margin:10pt 0 2pt}h4{font-size:11pt;margin:14pt 0 4pt}h4 em{font-style:normal;color:#7a1414}
 p{margin:0 0 3pt}table{border-collapse:collapse;width:100%;margin:6pt 0 10pt}td,th{border:1px solid #bbb;padding:4pt 6pt;font-size:9.5pt}th{background:#f6f4f2}
 .c td,.c th{text-align:center}.pa{margin-left:1.7em;text-indent:-1.7em}.pa.one{margin-left:0;text-indent:0}.it{margin-left:3.4em;text-indent:-1.6em}.it.top{margin-left:1.6em}.sl{text-align:right}
 .nt{background:#fff3cd;color:#e00000;padding:3pt 8pt;margin:3pt 0 6pt 1.7em}.nt.top{margin-left:0}.cf{border:1px solid #bbb;text-align:center;padding:6pt;margin:18pt 0 10pt}.dt{text-align:center}
-.box{border:1px solid #bbb;padding:8pt}.foot{font-size:8.5pt;color:#555}.pb{page-break-before:always}.sg b{color:#7a1414}.lb{font-weight:bold}`;
+.box{border:1px solid #bbb;padding:8pt}.kick{text-align:center;color:#7a1414;font-weight:bold;letter-spacing:4pt;font-size:8pt}h3.sec{font-size:11pt;color:#7a1414;border-bottom:1.5pt solid #7a1414;margin:14pt 0 4pt}.rv th{width:11%;vertical-align:top}.rl{font-size:8.5pt;font-weight:bold;color:#555}.box.old{background:#f6f6f6;color:#555}.box.new{border:0;border-left:2.5pt solid #7a1414}.tg{font-size:8pt;font-weight:bold;border:1px solid;padding:0 3pt}.tg.ok{color:#16794a}.tg.mid{color:#a35a00}.tg.no{color:#c2310d}.tg.info{color:#555}.foot{font-size:8.5pt;color:#555}.pb{page-break-before:always}.sg b{color:#7a1414}.lb{font-weight:bold}`;
 function docBody() {
   // Word cannot draw CSS grid or empty inline boxes: blanks become underlined spaces and the signature grid a table
   const html = $('paper').innerHTML.replace(/<span class="bl">&nbsp;<\/span>/g, '<u>' + '&#160;'.repeat(16) + '</u>');
@@ -1239,7 +1379,7 @@ async function copyDoc() {
 function printDoc() { try { window.print(); } catch {} setTimeout(() => toast('인쇄 창이 안 뜨면 "Word 받기"로 저장해 인쇄하세요'), 600); }
 function saveDraft() {
   const drafts = store.get('cw.drafts', []); const t = new Date(); const d = data();
-  const label = `${cur().name} · ${val(d,'emName') || val(d,'bName') || val(d,'aName') || '이름 없음'}`;
+  const label = `${cur().name} · ${val(d,'emName') || val(d,'bName') || val(d,'aName') || val(d,'toOrg') || '이름 없음'}`;
   drafts.unshift({ id: t.getTime(), label, at: `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`, type: state.cur, data: strip(d) });
   toast(store.set('cw.drafts', drafts.slice(0, 40)) ? '초안을 이 브라우저에 저장했어요' : '이 브라우저는 저장을 막고 있어요');
 }
@@ -1255,7 +1395,19 @@ $('form').addEventListener('input', onInput);
 $('form').addEventListener('change', onInput);
 $('form').addEventListener('submit', e => e.preventDefault());
 $('form').addEventListener('click', e => {
-  if (e.target.dataset.act !== 'saveCo') return;
+  const act = e.target.dataset.act;
+  if (act === 'addItem' || act === 'delItem') {
+    const d = data(), n = rvN(d);
+    if (act === 'addItem' && n < RV_MAX) { RV_F.forEach(f => d[rk(n, f)] = f === 'res' ? '반영' : ''); d.n = String(n + 1); }
+    if (act === 'delItem' && n > 1) {
+      for (let j = +e.target.dataset.i; j < n - 1; j++) RV_F.forEach(f => d[rk(j, f)] = d[rk(j + 1, f)]);
+      RV_F.forEach(f => d[rk(n - 1, f)] = f === 'res' ? '반영' : ''); d.n = String(n - 1);
+    }
+    drawForm(); drawPreview();
+    if (act === 'addItem') $(`f_review_${rk(n, 'title')}`)?.focus();
+    return;
+  }
+  if (act !== 'saveCo') return;
   const d = data(); const co = {}; COMPANY_KEYS.forEach(k => co[k] = d[k] || '');
   if (store.set('cw.company', co)) {
     for (const k in state.data) COMPANY_KEYS.forEach(x => { if (x in state.data[k] && !state.data[k][x]) state.data[k][x] = co[x]; });
