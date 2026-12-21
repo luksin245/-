@@ -4,55 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>계약서 작성기</title>
-<meta name="claude:search" content="근로계약서, 합의서, 경업금지약정서, 비밀유지서약서를 빈칸만 채워 만드는 한국어 서류 작성 도구. 왼쪽에 항목을 입력하면 오른쪽 A4 미리보기에 조항이 바로 채워지고, 최저임금·근로시간·휴게시간·경업 기간 같은 법적 위험을 경고로 알려 준다. 회사 정보 저장, 초안 저장, Word 파일 받기와 인쇄를 지원한다. 노무 서식, 계약서 양식, 문서 자동 생성기.">
+<meta name="claude:search" content="근로계약서, 비밀유지서약서 및 경업금지약정서, 업무용역계약서, 합의서, 퇴직위로금 지급확인서, 미사용 연차수당 포기확인서, 본채용 거부 통지서, 수습평가서를 빈칸만 채워 만드는 한국어 노무 서류 작성 도구. 갑·을 당사자 표, ①② 항 번호, 노란 컨설팅 메모 상자가 들어간 A4 미리보기가 입력과 함께 채워지고, 고정OT 임금표와 수습 평가 점수를 자동 계산한다. 최저임금, 위약금 예정 금지, 경업 기간·반경, 근로자성, 연차수당 포기 시점 같은 법적 위험을 경고로 알려 준다. 병원·학원·일반 사업장 문구 프리셋, 초안 저장, Word 받기와 인쇄를 지원한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
-/* Layout: black title band, document tabs, then form (left) beside an A4 preview (right); stacks with an input/preview switch under 900px. */
+/* Layout: black title band, document tabs, then form (left) beside an A4 preview (right); stacks with an input/preview switch under 900px.
+   The paper mirrors the consulting draft format: maroon title and article numbers, 갑/을 party table, ①② paragraphs, yellow 📌 memo boxes. */
 :root{color-scheme:light dark;
   --bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3ece8);--dim:light-dark(#5d5d5d,#a89f9a);
   --line:light-dark(#dcdcdc,#3a302c);--field:light-dark(#fff,#1d1613);--soft:light-dark(#f4f4f2,#1a1310);
-  --acc:#ff4a1c;--acc-ink:light-dark(#c2310d,#ff7a55);--warn-bg:light-dark(#fff1ec,#2c1710);--ok:light-dark(#16794a,#5fd39a);
-  --head:"Sofia Sans Condensed","Noto Sans KR",sans-serif;--body:"Instrument Sans","Noto Sans KR",system-ui,sans-serif;--serif:"Noto Serif KR","Batang",serif}
+  --acc:#ff4a1c;--acc-ink:light-dark(#c2310d,#ff7a55);--ok:light-dark(#16794a,#5fd39a);
+  --head:"Sofia Sans Condensed","Noto Sans KR",sans-serif;--body:"Instrument Sans","Noto Sans KR",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 header{background:#0d0d0d;color:#fff;padding:22px 20px 0}
 .hin{max-width:1440px;margin:0 auto}
-h1{font:800 clamp(32px,5vw,48px)/1.05 var(--head);margin:0;letter-spacing:-.01em}
+h1{font:800 clamp(32px,5vw,48px)/1.05 var(--head);margin:0}
 h1 b{color:var(--acc);font-weight:800}
 .sub{color:#bdbdbd;margin:6px 0 16px;font-size:15px}
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:none;border:0;background:transparent;color:#cfcfcf;padding:12px 16px;min-height:44px;font-weight:600;border-radius:8px 8px 0 0;cursor:pointer}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+.tabs button{flex:none;border:0;background:transparent;color:#cfcfcf;padding:12px 14px;min-height:44px;font-weight:600;border-radius:8px 8px 0 0;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{max-width:1440px;margin:0 auto;padding:18px 20px 60px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;align-items:start}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
 .btn{border:1px solid var(--line);background:var(--field);padding:9px 14px;min-height:44px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn:hover{border-color:var(--ink)}
-.btn.pri:hover{border-color:#111}
 .panel{border-top:3px solid var(--ink)}
 fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:16px 0 18px}
 legend{font:800 21px/1.1 var(--head);padding:0;margin-bottom:10px;display:flex;align-items:center;gap:8px;width:100%}
 legend .mini{margin-inline-start:auto;font:600 13px var(--body);color:var(--acc-ink);background:none;border:0;cursor:pointer;padding:6px 0;min-height:32px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .f{display:flex;flex-direction:column;gap:4px}
-.f.w{grid-column:1/-1}
+.w{grid-column:1/-1}
 .f>span{font-size:14px;font-weight:600}
-.f small{color:var(--dim);font-size:13px;line-height:1.4}
-input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid var(--line);background:var(--field);border-radius:7px;padding:9px 10px;font-size:16px;min-height:44px}
+.f small,.hint{color:var(--dim);font-size:13px;line-height:1.4}
+input[type=text],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid var(--line);background:var(--field);border-radius:7px;padding:9px 10px;font-size:16px;min-height:44px}
 textarea{min-height:84px;resize:vertical;line-height:1.5}
 .chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--acc)}
-.days{display:flex;flex-wrap:wrap;gap:6px}
-.days label{display:flex}
-.days input{position:absolute;opacity:0;pointer-events:none}
-.days span{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;cursor:pointer;font-weight:600}
-.days input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.days input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.chk input{width:20px;height:20px;flex:none;accent-color:var(--acc)}
 .checks{background:var(--soft);border-radius:10px;padding:14px 16px;margin:14px 0}
 .checks h3{margin:0 0 8px;font:800 19px var(--head)}
 .checks ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:14px;line-height:1.45}
@@ -60,25 +54,50 @@ textarea{min-height:84px;resize:vertical;line-height:1.5}
 .checks li::before{content:"";position:absolute;left:2px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--ok)}
 .checks li.w::before{background:var(--acc)}
 .checks li.w{color:var(--acc-ink);font-weight:600}
+.calc{font-size:14px;background:var(--soft);border-radius:8px;padding:8px 12px}
 .note{font-size:13px;color:var(--dim);line-height:1.5}
 .pv{position:sticky;top:14px}
 .pvbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .pvbar strong{font:800 21px var(--head)}
 .stage{background:light-dark(#e9e7e4,#0a0706);border-radius:12px;padding:24px;max-height:calc(100vh - 90px);overflow:auto}
-.paper{background:#fff;color:#111;width:100%;max-width:794px;margin:0 auto;padding:clamp(22px,7%,64px) clamp(18px,8%,72px);box-shadow:0 2px 18px rgba(0,0,0,.18);font:15px/1.85 var(--serif);word-break:keep-all;overflow-wrap:anywhere}
-.paper h2{text-align:center;font:700 26px/1.3 var(--serif);letter-spacing:.35em;margin:0 0 28px;padding-inline-start:.35em}
-.paper h4{font:700 15px/1.6 var(--serif);margin:18px 0 4px}
-.paper p{margin:0 0 6px}
-.paper ol{margin:0 0 6px;padding-inline-start:1.6em}
-.paper .bl{display:inline-block;min-width:5.5em;border-bottom:1px solid #999;color:#999}
-.paper table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
-.paper td,.paper th{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}
-.paper th{background:#f2f2f2;width:28%;font-weight:700}
-.paper .date{text-align:center;margin:30px 0 22px;font-size:16px}
-.paper .sig{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
-.paper .sig div{border-top:2px solid #111;padding-top:8px;font-size:14px;line-height:1.9}
-.paper .sig b{display:block;font-size:15px;margin-bottom:2px}
-.paper .seal{float:right;color:#888}
+
+/* ---- the paper ---- */
+.paper{background:#fff;color:#222;width:100%;max-width:794px;margin:0 auto;padding:clamp(22px,7%,60px) clamp(16px,7%,62px);box-shadow:0 2px 18px rgba(0,0,0,.18);font:14px/1.85 "Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.paper h2{text-align:center;color:#7a1414;font:800 28px/1.3 "Noto Sans KR",sans-serif;letter-spacing:.4em;margin:0 0 18px;padding-inline-start:.4em}
+.paper h2.long{font-size:22px;letter-spacing:.2em}
+.paper p{margin:0 0 4px}
+.paper .bl{display:inline-block;min-width:6.5em;border-bottom:1px solid #333;height:1.1em;vertical-align:-2px}
+.paper table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13.5px}
+.paper td,.paper th{border:1px solid #cfcfcf;padding:7px 9px;text-align:left;vertical-align:middle}
+.paper th{background:#f6f4f2;font-weight:700;text-align:center;white-space:nowrap}
+.paper .c th,.paper .c td{text-align:center}
+.paper td.r{text-align:right}
+.paper small{font-size:12px;color:#555}
+.paper h3{font-size:14px;font-weight:700;margin:16px 0 4px}
+.paper h4{font-size:15px;font-weight:700;margin:22px 0 6px;color:#222}
+.paper h4 em{font-style:normal;color:#7a1414}
+.paper .pa{padding-inline-start:1.7em;text-indent:-1.7em}
+.paper .pa.one{padding:0;text-indent:0}
+.paper .it{padding-inline-start:3.4em;text-indent:-1.6em;margin:0 0 2px}
+.paper .it.top{padding-inline-start:1.6em}
+.paper .ck{margin-bottom:6px}
+.paper .sl{text-align:right;margin:4px 0 8px}
+.paper .sl .bl{min-width:12em}
+.paper .lb{display:inline-block;width:6em;font-weight:700}
+.paper .nt{background:#fff3cd;color:#e00000;padding:6px 12px;margin:6px 0 10px 1.7em;font-size:13.5px;line-height:1.7}
+.paper .nt.top{margin-inline-start:0}
+.paper .cf{border:1px solid #bbb;text-align:center;padding:10px 14px;margin:30px 0 18px;line-height:1.9}
+.paper .dt{text-align:center;margin:0 0 22px;word-spacing:.4em}
+.paper .sg{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.paper .sg b{color:#7a1414;display:block;margin-bottom:6px}
+.paper .sg p{display:flex;gap:12px}
+.paper .sg p span:first-child{color:#666;width:3.5em;flex:none}
+.paper .sg p span:nth-child(2){flex:1}
+.paper .sg p span:last-child{flex:none}
+.paper .box{border:1px solid #cfcfcf;padding:12px 14px;margin:8px 0 16px;min-height:3.5em}
+.paper .foot{font-size:12px;color:#555;margin-top:18px}
+.paper .pb{break-before:page;border-top:2px dashed #ccc;margin-top:36px;padding-top:24px}
+
 .mswitch{display:none}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(520px,92vw);padding:20px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -92,34 +111,36 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media (max-width:900px){
   main{grid-template-columns:minmax(0,1fr);gap:14px}
-  .mswitch{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0}
+  .mswitch{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 20px}
   .mswitch button{flex:1}
   .mswitch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
   body[data-view=form] .pv{display:none}
   body[data-view=preview] .edit{display:none}
   .pv{position:static}.stage{max-height:none;padding:10px}
 }
-@media (max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.paper{font-size:14px}.paper .sig{grid-template-columns:1fr}}
+@media (max-width:480px){.grid{grid-template-columns:minmax(0,1fr)}.paper{font-size:13px}.paper .sg{grid-template-columns:1fr}.paper h2{letter-spacing:.2em}}
 @media print{
-  @page{size:A4;margin:18mm 16mm}
+  @page{size:A4;margin:16mm 15mm}
   body{background:#fff}
   header,.edit,.pvbar,.mswitch,.toast{display:none!important}
   main{display:block;padding:0}
   .pv,body[data-view] .pv{display:block!important;position:static}
   .stage{background:none;padding:0;max-height:none;overflow:visible}
   .paper{box-shadow:none;padding:0;max-width:none}
-  .paper .bl{color:transparent}
+  .paper h4,.paper tr,.paper .nt,.paper .sg{break-inside:avoid}
+  .paper h4{break-after:avoid}
+  .paper .pb{border:0;margin:0;padding:0}
 }
 </style>
 </head>
 <body data-view="form">
 <header><div class="hin">
   <h1>계약서 <b>작성기</b></h1>
-  <p class="sub">빈칸을 채우면 조항이 완성됩니다. 법적으로 걸리는 부분은 바로 아래에서 알려 드려요.</p>
+  <p class="sub">빈칸을 채우면 조항이 완성됩니다. 법적으로 걸리는 부분은 입력란 위에서 알려 드려요.</p>
   <nav class="tabs" id="tabs" role="tablist" aria-label="서류 종류"></nav>
 </div></header>
 
-<div class="mswitch" style="padding-inline:20px">
+<div class="mswitch">
   <button class="btn" id="vForm" aria-pressed="true">입력</button>
   <button class="btn" id="vPrev" aria-pressed="false">미리보기</button>
 </div>
@@ -134,13 +155,14 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
     </div>
     <div class="checks" id="checks" aria-live="polite"></div>
     <form class="panel" id="form" autocomplete="off"></form>
-    <p class="note">이 도구는 고용노동부 표준근로계약서 항목과 근로기준법·판례 기준을 참고해 만든 양식입니다. 법률 자문이 아니므로, 분쟁 가능성이 있거나 금액이 큰 계약은 노무사·변호사 검토를 받으세요.</p>
+    <p class="note">근로기준법·판례 기준을 참고한 양식입니다. 법률 자문이 아니므로 분쟁 가능성이 있거나 금액이 큰 계약은 노무사·변호사 검토를 받으세요. 주민등록번호는 미리보기에만 쓰이고 초안에는 저장되지 않습니다.</p>
   </section>
 
   <section class="pv" aria-label="미리보기">
     <div class="pvbar">
       <strong id="pvTitle">미리보기</strong>
       <div class="bar" style="margin:0">
+        <label class="chk"><input type="checkbox" id="notes" checked> 컨설팅 메모</label>
         <button class="btn pri" id="bWord">Word 받기</button>
         <button class="btn" id="bPrint">인쇄 · PDF</button>
         <button class="btn" id="bCopy">복사</button>
@@ -156,422 +178,976 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
 
 <script>
 {
-/* ---------- helpers ---------- */
+/* ================= helpers ================= */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BL = '<span class="bl">&nbsp;</span>';
 const val = (d, k) => (d[k] ?? '').toString().trim();
-const T = (d, k) => val(d, k) ? esc(val(d, k)) : BL;
-const fmtDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[1]}년 ${+m[2]}월 ${+m[3]}일` : ''; };
-const D = (d, k) => fmtDate(val(d, k)) || `${BL}년 ${BL}월 ${BL}일`;
+const T = (d, k) => val(d, k) ? esc(val(d, k)) : BL;           // inline value or underline blank
+const C = (d, k) => esc(val(d, k));                              // table cell: empty stays empty
 const num = s => +String(s ?? '').replace(/[^\d.]/g, '') || 0;
-const won = n => n.toLocaleString('ko-KR');
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const W = (d, k) => num(d[k]) ? won(num(d[k])) : BL;            // money without 원
+const fmtDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[1]}년 ${+m[2]}월 ${+m[3]}일` : ''; };
+const dot = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[1]}. ${m[2]}. ${m[3]}.` : ''; };
+const D = (d, k) => fmtDate(val(d, k)) || BL;
+const DC = (d, k) => dot(val(d, k));
+const mins = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+const jo = (s, a, b) => { const c = String(s).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? b : a; };
+const P = (d, k, a, b) => val(d, k) ? esc(val(d, k)) + jo(val(d, k), a, b) : `${BL}${a}(${b})`;   // value + 조사
+const box = on => on ? '■' : '□';
+const days = (a, b) => (new Date(b) - new Date(a)) / 864e5;
 function kor(n) {
   n = Math.floor(n); if (!n) return '영';
   const dg = '영일이삼사오육칠팔구', sm = ['', '십', '백', '천'], bg = ['', '만', '억', '조'];
   let out = '', i = 0;
   while (n > 0) {
     const part = n % 10000; n = Math.floor(n / 10000);
-    if (part) {
-      let s = '', p = part;
-      for (let j = 0; j < 4 && p > 0; j++, p = Math.floor(p / 10)) {
-        const x = p % 10; if (x) s = (x === 1 && j > 0 ? '' : dg[x]) + sm[j] + s;
-      }
-      out = s + bg[i] + out;
-    }
+    if (part) { let s = '', p = part; for (let j = 0; j < 4 && p > 0; j++, p = Math.floor(p / 10)) { const x = p % 10; if (x) s = (x === 1 && j > 0 ? '' : dg[x]) + sm[j] + s; } out = s + bg[i] + out; }
     i++;
   }
   return out;
 }
-const M = (d, k) => { const n = num(d[k]); return n ? `금 ${won(n)}원(금 ${kor(n)}원정)` : `금 ${BL}원`; };
-const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
-const mins = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
-const DAYS = ['월','화','수','목','금','토','일'];
-const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+const M = (d, k) => num(d[k]) ? `금 ${won(num(d[k]))}원(금 ${kor(num(d[k]))}원)` : `금 ${BL}원`;
 const store = {
   get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
 };
+const SECRET_KEYS = ['emRrn'];   // never saved to drafts or reload snapshots
+const strip = d => { const o = { ...d }; SECRET_KEYS.forEach(k => delete o[k]); return o; };
 
-/* ---------- shared field groups ---------- */
-const COMPANY = [
-  {k:'coName', l:'상호(회사명)'}, {k:'coCeo', l:'대표자'},
-  {k:'coNo', l:'사업자등록번호'}, {k:'coTel', l:'전화번호'},
-  {k:'coAddr', l:'주소', w:1}
-];
-const PERSON = [
-  {k:'emName', l:'성명'}, {k:'emBirth', l:'생년월일', type:'date'},
-  {k:'emTel', l:'연락처'}, {k:'emAddr', l:'주소', w:1}
-];
-const SIGN = [{k:'signDate', l:'작성일', type:'date', def: today}];
-
-function sigBlock(d, coLabel = '사업주', emLabel = '근로자') {
-  return `<p class="date">${D(d, 'signDate')}</p>
-  <div class="sig">
-    <div><b>${coLabel}</b>상호: ${T(d,'coName')}<br>주소: ${T(d,'coAddr')}<br>사업자번호: ${T(d,'coNo')}<br>대표자: ${T(d,'coCeo')} <span class="seal">(서명 또는 인)</span></div>
-    <div><b>${emLabel}</b>성명: ${T(d,'emName')} <span class="seal">(서명 또는 인)</span><br>생년월일: ${fmtDate(val(d,'emBirth')) || BL}<br>주소: ${T(d,'emAddr')}<br>연락처: ${T(d,'emTel')}</div>
-  </div>`;
+/* ================= document building blocks ================= */
+const CIR = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+let showNotes = true;
+const note = (s, top) => showNotes && s ? `<p class="nt${top ? ' top' : ''}">📌 ${s}</p>` : '';
+// article = {t, pre, p:[string | {h, items, note, sign}], note}; falsy entries are skipped
+function arts(list) {
+  let n = 0;
+  return list.filter(Boolean).map(a => {
+    n++;
+    const ps = (a.p || []).filter(Boolean).map(p => typeof p === 'string' ? { h: p } : p);
+    const one = ps.length === 1;
+    const body = ps.map((p, i) => `<p class="pa${one ? ' one' : ''}">${one ? '' : (CIR[i] || `(${i + 1})`) + ' '}${p.h}</p>`
+      + (p.items || []).filter(Boolean).map((x, j) => `<p class="it${one ? ' top' : ''}">${j + 1}.&nbsp;&nbsp;${x}</p>`).join('')
+      + (p.sign ? `<p class="sl">${p.sign}: ${BL} (서명 또는 인)</p>` : '')
+      + note(p.note, one)).join('');
+    return `<h4><em>제${n}조</em> (${a.t})</h4>${a.pre || ''}${body}${note(a.note, true)}`;
+  }).join('');
 }
-const art = (n, title, body) => `<h4>제${n}조(${title})</h4>${body}`;
-const ol = items => `<ol>${items.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ol>`;
+// party table: groups = [[label, [[fieldLabel, key], ...]], ...]; 주소 rows span the full width
+function partyTable(d, groups) {
+  return `<table>${groups.map(([lab, f]) => {
+    const out = []; let i = 0;
+    while (i < f.length) {
+      const wide = x => x && /주소|소재지|기간/.test(x[0]);
+      if (wide(f[i]) || !f[i + 1] || wide(f[i + 1])) { out.push(`<th>${f[i][0]}</th><td colspan="3">${typeof f[i][1] === 'function' ? f[i][1]() : C(d, f[i][1])}</td>`); i++; }
+      else { out.push(`<th>${f[i][0]}</th><td>${typeof f[i][1] === 'function' ? f[i][1]() : C(d, f[i][1])}</td><th>${f[i+1][0]}</th><td>${typeof f[i+1][1] === 'function' ? f[i+1][1]() : C(d, f[i+1][1])}</td>`); i += 2; }
+    }
+    return out.map((r, j) => `<tr>${j ? '' : `<th rowspan="${out.length}" style="width:9%">${lab}</th>`}${r}</tr>`).join('');
+  }).join('')}</table>`;
+}
+const CO_ROWS = [['상호', 'coName'], ['대표자', 'coCeo'], ['주소', 'coAddr']];
+const EM_ROWS = [['성명', 'emName'], ['주민등록번호', 'emRrn'], ['주소', 'emAddr'], ['연락처', 'emTel'], ['이메일', 'emMail']];
+const dateLine = d => fmtDate(val(d, 'signDate')) || '년&emsp;&emsp;월&emsp;&emsp;일';
+function signBlock(d, confirm, opt = {}) {
+  const A = opt.A || `<b>갑 (사용자)</b><p><span>상호</span><span>${C(d,'coName')}</span><span></span></p><p><span>대표자</span><span>${C(d,'coCeo')}</span><span>(인)</span></p>`;
+  const B = opt.B || `<b>을 (근로자)</b><p><span>성명</span><span>${C(d,'emName')}</span><span>(서명)</span></p>`;
+  return `${confirm ? `<div class="cf">${confirm}</div>` : ''}<p class="dt">${dateLine(d)}</p><div class="sg"><div>${A}</div><div>${B}</div></div>`;
+}
+const firmLine = (d, what) => val(d, 'firm') ? `<p class="foot">본 ${what}는 ${C(d,'coName') || '사업장'}을(를) 위해 ${C(d,'firm')}이(가) 검토하였습니다.</p>` : '';
+const opening = (d, what) => `<p>${P(d,'coName','와','과')}(이하 갑이라 한다) ${T(d,'emName')}(이하 을이라 한다)은(는) 상호 합의 하에 다음과 같이 ${what}${jo(what, '를', '을')} 체결하며 상호 신의를 지키며 성실한 태도로 해당 계약 내용을 준수할 것을 약속한다.</p>`;
+const PRIVACY_ROWS = purpose => [
+  ['수집하는 개인정보 항목', '(필수) 성명, 주민등록번호, 주소, 연락처, 이메일, 부양가족 수, 학력, 경력, 자격면허, 가족사항 등'],
+  ['개인정보 수집 및 이용 목적', purpose],
+  ['개인정보의 보유 및 이용 기간', '수집된 개인정보는 재직 중 인사관리 및 퇴직 후 경력증명서 발급 등을 위해 관계 법령에서 정한 기간 동안 보관함'],
+  ['수집 근거', '개인정보 보호법, 근로기준법, 소득세법, 4대 사회보험 관련 법령 등'],
+  ['동의 거부 권리', '귀하는 개인정보의 수집·이용에 동의를 거부할 권리가 있습니다. 다만, 필수항목에 대한 동의를 거부할 경우, 채용이 거부될 수 있음을 알려드립니다. 위와 같이 개인정보를 수집·이용하는 데 동의하십니까?']
+];
+const privacyBlock = (title, rows) => `<h3>${title}</h3>${rows.map(([a, b], i) => `<p class="it top">${i + 1}.&nbsp;&nbsp;<b>${a}</b> : ${b}</p>`).join('')}<p class="sl">□ 동의함&ensp;□ 동의하지 않음&emsp;동의자: ${BL} (서명 또는 인)</p>`;
 
-/* ---------- 근로계약서 ---------- */
-function workHours(d) {
+/* ================= presets by industry ================= */
+const PRESET = {
+  vet: {
+    evalItems: '업무능력, 근태, 환자 안전, 협업',
+    holReason: '24시간 입원 환자를 돌보는 병원 업무의 특성상',
+    record: '특히 환자의 진료를 위한 모든 기록(진단을 위한 각종 분석 자료, 검안서, 처방 기록, 영상촬영 자료 등)을 분실·도난·유출·변조 또는 훼손하는 행위',
+    uniformText: '을은 퇴사 시에 근무 기간 동안 지급되었던 유니폼 2벌(수의사의 경우 가운 1벌 포함) 및 명찰(사원증)을 반드시 반납하여야 하며, 분실 및 훼손 시 퇴사 월 급여에서 변상액(1벌당 50,000원/수의사의 경우 100,000원, 명찰 10,000원)을 공제하고 지급함에 동의한다.',
+    rules: ['을은 유니폼을 착용한 상태로 출·퇴근할 수 없으며, 근무지에서 유니폼을 착·탈의해야 한다.',
+      '을의 귀책사유로 출퇴근 시간이 확인되지 않는 경우, 해당 시간은 근무시간에서 제외되며 임금 산정 시 공제될 수 있다.',
+      '휴게시간 중 흡연 시 고객 동선에서의 흡연은 절대적으로 금지된다. 또한 흡연 후에는 반드시 탈취제 사용, 양치 등을 통해 냄새를 제거해야 한다.',
+      '을은 본인의 반려동물 관련 진료, 약 조제, 용품 구매 등의 개인 용무를 반드시 근무시간 외에 수행해야 한다. 이 경우, 유니폼을 착용해서는 아니 된다.',
+      '로테이션 근무에 따른 일일 업무 인수인계는 명확하게 이루어져야 하며, 이를 소홀히 하여 발생한 업무 차질 또는 손해에 대해서는 해당 근로자가 책임을 질 수 있다.',
+      '근무지 내에서 욕설, 성희롱, 비속어 사용 및 타인의 오해를 불러일으킬 수 있는 언행과 폭력은 절대적으로 금지된다. 이를 위반할 경우 시말서 작성 등의 조치가 취해질 수 있다.',
+      '을은 동료 근로자를 험담·비방하거나, 특정 근로자를 따돌리거나 편을 가르는 등 직장 내 분위기를 해치는 행위를 하여서는 아니 된다.',
+      '을은 근로관계가 지속되는 기간 중에 갑의 사전 동의나 요구가 없는 한 동종 업종 또는 갑에 내원하는 고객에 대하여 개인적으로 진료 활동에 직접 또는 간접적으로 종사할 수 없으며 어떠한 영업 행위나 거래를 하여서는 아니 된다.',
+      '업무 외 사적인 핸드폰 사용은 불가하며 특히, 보호자 동선에서 핸드폰 사용을 절대 금한다.'].join('\n'),
+    etc: ['회사의 재산인 비품, 판매용품, 의약품 등을 승인 없이 개인적으로 사용하거나 무단 반출하는 행위는 금지되며, 을이 이를 위반할 경우 갑은 을에 대하여 징계 및 손해배상을 청구할 수 있다.',
+      '을의 근무태도로 인하여 문제가 발생했을 경우 등 기타 사회통념상의 징계 사유가 발생하였을 경우 갑은 을을 징계할 수 있다.',
+      '을은 갑의 사전 허가를 득하지 아니하고 근무시간 중 업무 이외의 행위(개인 SNS 활동, 게임 등과 같이 업무와 무관한 행위 일체)를 하지 아니하며 적발 시 경고장 발부 및 시말서 작성 등의 조치가 취해짐에 동의한다.'].join('\n'),
+    secrets: ['수술·진료의 비공개 세부 단계·조합·설정값, 수술·마취·투약·응급처치 프로토콜', '수술·교육 영상, 연구개발 자료, 미공개 교육자료·양식', '진료 동물(환자)의 진료기록, 보호자 개인정보·연락처', '기구·공급업체·구매조건, 경영·원가·가격·거래조건', '접근계정·암호 및 위 각 호를 복제·가공한 자료', '이외 갑이 서면 또는 구두로 비밀로 지정한 사항', '기타 공연히 알려져 있지 아니한 정보로서 일체의 운영정보 및 본 회사에서 만들어지거나 시행된 노하우 또는 운영, 영업 모델, 비밀로 유지된 기술, 영업 또는 경영상의 비밀'].join('\n'),
+    core: '갑의 업무 노하우, 수술·진료 노하우, 고객 네트워크, 영업 전략 등 핵심정보',
+    ncBiz: '갑과 동일한 진료과목을 주로 하는 동물병원',
+    ncTarget: '갑의 기존 고객(보호자), 수의사, 근로자 등',
+    svcWork: '진료 보조 업무', svcEdu: false
+  },
+  academy: {
+    evalItems: '수업 역량, 학생·학부모 응대, 근태, 협업',
+    holReason: '수업 일정 및 학원 운영의 특성상',
+    record: '특히 수강생 및 학부모의 개인정보, 성적·상담 기록 등을 분실·도난·유출·변조 또는 훼손하는 행위',
+    uniformText: '을은 퇴사 시에 출입카드, 열쇠, 교재 및 업무용 기기 등 갑 소유의 물품을 반드시 반납하여야 한다.',
+    rules: ['을은 학원의 교무일지 작성 등 원내규칙 및 근로사항을 성실히 이행하여야 한다.',
+      '을은 수강생에게 바른 말과 바른 행동을 하여야 하며, 학원의 이미지를 손상시키는 복장 및 언행을 하지 아니한다.',
+      '을은 학원에 소속된 원생들에게 바른 교육, 청결한 환경을 제공하여야 하며, 원생을 하나의 인격체로 존중하는 태도를 가져야 한다.',
+      '을은 동료 직원 또는 학부모와 분쟁을 일으키지 아니하며, 학원의 험담 및 비방을 하지 아니한다.',
+      '을은 성희롱 또는 비속어나 폭력을 사용하지 아니하며, 교육자의 자세를 지니며 모범을 보여야 한다.'].join('\n'),
+    etc: ['학원의 재산인 교재, 비품 등을 승인 없이 개인적으로 사용하거나 무단 반출하는 행위는 금지되며, 을이 이를 위반할 경우 갑은 을에 대하여 징계 및 손해배상을 청구할 수 있다.',
+      '을의 근무태도로 인하여 문제가 발생했을 경우 등 기타 사회통념상의 징계 사유가 발생하였을 경우 갑은 을을 징계할 수 있다.'].join('\n'),
+    secrets: ['갑의 교재, 커리큘럼, 시험·평가 자료 및 수업 노하우', '수강생·학부모의 개인정보, 성적·상담 기록 및 연락처', '수강료·강사료·원가 등 경영·거래 조건', '광고 방식, 홍보 자료 및 영업 전략', '접근계정·암호 및 위 각 호를 복제·가공한 자료', '이외 갑이 서면 또는 구두로 비밀로 지정한 사항'].join('\n'),
+    core: '갑의 교수법, 교재·커리큘럼, 수강생 네트워크, 영업 전략 등 핵심정보',
+    ncBiz: '갑과 동일 과목을 가르치는 학원·교습소 및 개인과외',
+    ncTarget: '갑의 수강생·학부모, 강사, 직원 등',
+    svcWork: '수강생 지도 및 강의 업무', svcEdu: true
+  },
+  general: {
+    evalItems: '업무능력, 근태, 협업',
+    holReason: '업무의 특성상',
+    record: '특히 고객 정보 및 업무상 작성된 기록을 분실·도난·유출·변조 또는 훼손하는 행위',
+    uniformText: '을은 퇴사 시에 근무 기간 동안 지급되었던 유니폼 및 사원증 등 갑 소유의 물품을 반드시 반납하여야 한다.',
+    rules: ['을의 귀책사유로 출퇴근 시간이 확인되지 않는 경우, 해당 시간은 근무시간에서 제외되며 임금 산정 시 공제될 수 있다.',
+      '업무 인수인계는 명확하게 이루어져야 하며, 이를 소홀히 하여 발생한 업무 차질 또는 손해에 대해서는 해당 근로자가 책임을 질 수 있다.',
+      '근무지 내에서 욕설, 성희롱, 비속어 사용 및 폭력은 절대적으로 금지되며, 이를 위반할 경우 시말서 작성 등의 조치가 취해질 수 있다.',
+      '을은 동료 근로자를 험담·비방하거나, 특정 근로자를 따돌리거나 편을 가르는 등 직장 내 분위기를 해치는 행위를 하여서는 아니 된다.'].join('\n'),
+    etc: ['회사의 재산인 비품, 판매용품 등을 승인 없이 개인적으로 사용하거나 무단 반출하는 행위는 금지되며, 을이 이를 위반할 경우 갑은 을에 대하여 징계 및 손해배상을 청구할 수 있다.',
+      '을의 근무태도로 인하여 문제가 발생했을 경우 등 기타 사회통념상의 징계 사유가 발생하였을 경우 갑은 을을 징계할 수 있다.'].join('\n'),
+    secrets: ['갑의 기술정보(설계, 소스코드, 공정, 연구개발 자료)', '고객 명단, 거래처 정보, 거래 조건 및 가격 정책', '사업 계획, 경영·원가·재무 정보', '접근계정·암호 및 위 각 호를 복제·가공한 자료', '이외 갑이 서면 또는 구두로 비밀로 지정한 사항'].join('\n'),
+    core: '갑의 업무 노하우, 기술, 고객 네트워크, 영업 전략 등 핵심정보',
+    ncBiz: '갑과 경쟁 관계에 있는 동종 업종',
+    ncTarget: '갑의 기존 고객, 임직원 등',
+    svcWork: '위탁 업무', svcEdu: false
+  }
+};
+const applyPreset = (d, keys) => { const p = PRESET[d.ind] || PRESET.general; keys.forEach(k => { if (k in p) d[k] = p[k]; }); };
+
+/* ================= shared form groups ================= */
+const COMPANY = [{k:'coName', l:'상호'}, {k:'coCeo', l:'대표자'}, {k:'coAddr', l:'주소', w:1}];
+const PERSON = [
+  {k:'emName', l:'성명'}, {k:'emRrn', l:'주민등록번호', hint:'저장되지 않음. 비우면 자필 기재'},
+  {k:'emAddr', l:'주소', w:1}, {k:'emTel', l:'연락처'}, {k:'emMail', l:'이메일'}
+];
+const PERSON_B = [{k:'emName', l:'성명'}, {k:'emBirth', l:'생년월일', type:'date'}];
+const IND = {k:'ind', l:'업종 문구', type:'select', opts:[['vet','병원·동물병원'],['academy','학원·교육'],['general','일반 사업장']], def:'general', hint:'바꾸면 업종에 맞는 문구가 다시 채워집니다.', w:1};
+const SIGNDATE = {k:'signDate', l:'작성일', type:'date', hint:'비우면 "년 월 일" 빈칸'};
+const FIRM = {k:'firm', l:'검토 기관(선택)', hint:'적으면 문서 끝에 "○○이(가) 검토하였습니다" 문구가 들어갑니다.', w:1};
+
+/* ================= 1. 근로계약서 ================= */
+function wage(d) {
+  const base = num(d.base), h = num(d.mHours) || 209, ot = num(d.otH), hol = num(d.holH);
+  const hourly = base ? Math.floor(base / h) : 0;
+  const otPay = Math.round(hourly * ot * 1.5), holPay = Math.round(hourly * hol * 1.5);
+  const total = base + otPay + holPay;
+  return { base, h, ot, hol, hourly, otPay, holPay, total, year: total * 12 };
+}
+function shiftHours(d) {
   const s = mins(d.ws), e = mins(d.we), bs = mins(d.bs), be = mins(d.be);
   if (s == null || e == null) return null;
   let span = e - s; if (span <= 0) span += 1440;
   let brk = 0; if (bs != null && be != null) { brk = be - bs; if (brk < 0) brk += 1440; }
-  const days = (d.days || []).length;
-  const daily = (span - brk) / 60;
-  return { daily, brk, days, weekly: daily * days };
+  return { span, brk, work: span - brk };
 }
-const h1 = n => (Math.round(n * 10) / 10).toString();
-
 const EMP = {
   id: 'emp', name: '근로계약서',
+  presetKeys: ['evalItems', 'holReason', 'record', 'uniformText', 'rules', 'etc'],
   groups: [
-    {t:'계약 형태', f:[
-      {k:'kind', l:'계약 종류', type:'select', opts:[['regular','정규직(기간의 정함 없음)'],['fixed','기간제(계약직)'],['part','단시간(파트타임·아르바이트)']], def:'regular', w:1},
-      {k:'size', l:'상시 근로자 수', type:'select', opts:[['5+','5인 이상'],['5-','5인 미만']], def:'5+', hint:'5인 미만은 연차·공휴일·가산수당 조항이 달라집니다.', w:1},
-      {k:'start', l:'근로 개시일', type:'date'},
-      {k:'end', l:'계약 종료일', type:'date', show:d => d.kind !== 'regular'},
-      {k:'prob', l:'수습기간', type:'select', opts:[['0','없음'],['1','1개월'],['2','2개월'],['3','3개월']], def:'0'},
-      {k:'probPay', l:'수습 중 임금', type:'select', opts:[['100','100%'],['90','90%']], def:'100', show:d => d.prob !== '0'}
+    {t:'기본 설정', f:[IND,
+      {k:'size', l:'상시 근로자 수', type:'select', opts:[['5+','5인 이상'],['5-','5인 미만']], def:'5+'},
+      {k:'privacy', l:'개인정보·CCTV 동의', type:'bool', def:true}
     ]},
-    {t:'사업주', company:1, f:COMPANY},
-    {t:'근로자', f:PERSON},
-    {t:'근무', f:[
-      {k:'place', l:'근무장소', w:1},
-      {k:'job', l:'업무 내용', w:1},
-      {k:'ws', l:'시업 시각', type:'time', def:'09:00'}, {k:'we', l:'종업 시각', type:'time', def:'18:00'},
+    {t:'갑 (사용자)', company:1, f:COMPANY},
+    {t:'을 (근로자)', f:PERSON},
+    {t:'근로장소 · 업무 · 계약기간', f:[
+      {k:'place', l:'근로장소', def:'갑의 사업장 또는 갑이 지정하는 장소', w:1},
+      {k:'job', l:'업무', w:1, hint:'예) 수의테크니션 / 영어 강사(초·중) / 조리원'},
+      {k:'start', l:'입사일(계약 시작일)', type:'date'},
+      {k:'end', l:'계약종료일', type:'date', hint:'비우면 기간의 정함이 없는 계약'},
+      {k:'termNote', l:'계약기간 특약', type:'textarea', w:1, hint:'예) 학교 내 식당으로 방학기간은 근로기간에 포함하지 아니한다.'}
+    ]},
+    {t:'수습', f:[
+      {k:'prob', l:'수습기간', type:'select', opts:[['0','없음'],['1','1개월'],['2','2개월'],['3','3개월']], def:'3'},
+      {k:'probPay', l:'수습 중 임금', type:'select', opts:[['100','100%'],['90','90%']], def:'100', show:d => d.prob !== '0'},
+      {k:'evalAt', l:'평가 시점', def:'입사 후 1개월 및 2개월이 되는 시점', w:1, show:d => d.prob !== '0'},
+      {k:'evalItems', l:'평가 항목', w:1, show:d => d.prob !== '0'}
+    ]},
+    {t:'근로시간 · 휴게', f:[
+      {k:'days', l:'근로일', def:'주 5일(월~금)', w:1},
+      {k:'ws', l:'시업', type:'time', def:'09:00'}, {k:'we', l:'종업', type:'time', def:'18:00'},
       {k:'bs', l:'휴게 시작', type:'time', def:'12:00'}, {k:'be', l:'휴게 종료', type:'time', def:'13:00'},
-      {k:'days', l:'근무 요일', type:'days', def:() => ['월','화','수','목','금'], w:1},
-      {k:'hol', l:'주휴일', type:'select', opts:DAYS.map(x => [x, x + '요일']), def:'일'}
+      {k:'hol', l:'주휴일', def:'일요일', w:1},
+      {k:'night', l:'야간 근무 열 추가', type:'bool', def:false, w:1},
+      {k:'nDays', l:'야간 근로일', def:'2주 단위 근무표에 따른 7일(주 평균 3.5일)', w:1, show:d => d.night},
+      {k:'nTime', l:'야간 근로시간', def:'19:00~다음 날 09:00', show:d => d.night},
+      {k:'nBreak', l:'야간 휴게시간', def:'03:00~04:30(1시간 30분)', show:d => d.night},
+      {k:'nHol', l:'야간 주휴일', def:'근무표상 지정일', w:1, show:d => d.night},
+      {k:'holReason', l:'공휴일 근무 사유', w:1},
+      {k:'holAnnual', l:'공휴일 연차 사용 조항', type:'bool', def:true, w:1},
+      {k:'compLeave', l:'보상휴가 조항', type:'bool', def:true},
+      {k:'holSwap', l:'휴일대체 조항', type:'bool', def:true}
+    ]},
+    {t:'휴가', show:d => d.size !== '5-', f:[
+      {k:'fiscal', l:'연차를 회계연도(1~12월) 기준으로', type:'bool', def:true, w:1},
+      {k:'reqDay', l:'연차 신청 기한(전달 N일까지)', type:'number', def:'30'},
+      {k:'promo', l:'연차 사용촉진 조항', type:'bool', def:true}
     ]},
     {t:'임금', f:[
-      {k:'payType', l:'임금 형태', type:'select', opts:[['month','월급'],['hour','시급'],['day','일급'],['year','연봉']], def:'month'},
-      {k:'pay', l:'기본급(원)', type:'number', hint:'선택한 형태 기준 금액'},
-      {k:'allow', l:'고정 수당', type:'textarea', w:1, hint:'한 줄에 하나씩 "수당명: 금액". 예) 식대: 200000'},
-      {k:'bonus', l:'상여금', hint:'없으면 비워 두세요. 예) 연 2회, 기본급의 50%'},
-      {k:'payDay', l:'임금 지급일(매월)', type:'number', def:'10'},
-      {k:'payWay', l:'지급 방법', type:'select', opts:[['bank','근로자 명의 예금통장 입금'],['cash','근로자에게 직접 지급']], def:'bank', w:1}
+      {k:'payType', l:'임금 형태', type:'select', opts:[['month','월급(고정OT 포함 연봉제)'],['hour','시간급'],['day','일급']], def:'month', w:1},
+      {k:'base', l:d => d.payType === 'month' ? '기본급(주휴수당 포함, 월)' : d.payType === 'hour' ? '시간급(원)' : '일급(원)', type:'number'},
+      {k:'mHours', l:'월 소정근로시간', type:'number', def:'209', show:d => d.payType === 'month', hint:'주 40시간이면 209'},
+      {k:'otH', l:'월 고정연장근로시간', type:'number', def:'0', show:d => d.payType === 'month'},
+      {k:'holH', l:'월 고정휴일근로시간', type:'number', def:'0', show:d => d.payType === 'month'},
+      {k:'_calc', type:'calc', show:d => d.payType === 'month'},
+      {k:'include', l:'기본급에 포함된 항목', def:'식대와 차량유지비, 출산·육아수당 등(모두 해당자에 한함)', w:1, show:d => d.payType === 'month'},
+      {k:'payDay', l:'지급일', def:'다음 달 10일', w:1},
+      {k:'meal', l:'식사 현물 제공 조항', type:'bool', def:false},
+      {k:'mealAmt', l:'1식 한도(원)', type:'number', def:'10000', show:d => d.meal},
+      {k:'minWage', l:'검증용 최저시급(원)', type:'number', def:'10320', hint:'2026년 10,320원. 해가 바뀌면 고시액으로 고쳐 주세요. 문서에는 나오지 않습니다.', w:1}
     ]},
-    {t:'사회보험 · 기타', f:[
-      {k:'ins', l:'적용 사회보험', type:'checks', opts:['고용보험','산재보험','국민연금','건강보험'], def:() => ['고용보험','산재보험','국민연금','건강보험'], w:1},
-      {k:'extra', l:'기타 특약', type:'textarea', w:1, hint:'근로일마다 시간이 다르면 여기에 요일별 시간을 적으세요.'},
-      {k:'minWage', l:'검증용 최저시급(원)', type:'number', def:'10320', hint:'2026년 10,320원. 해가 바뀌면 고시액으로 고쳐 주세요. 문서에는 들어가지 않습니다.', w:1},
-      ...SIGN
+    {t:'퇴직 · 손해배상', f:[
+      {k:'notice', l:'퇴직 통보 기한(일 전)', type:'number', def:'30'},
+      {k:'uniform', l:'물품 반납·변상 조항', type:'bool', def:true},
+      {k:'uniformText', l:'물품 조항 문구', type:'textarea', w:1, show:d => d.uniform},
+      {k:'welfareCut', l:'퇴사 전 복지 제외 조항', type:'bool', def:false, w:1},
+      {k:'settleExt', l:'금품청산 연장합의 조항', type:'bool', def:true, w:1},
+      {k:'ncIn', l:'근로계약서 안에 경업금지 조항', type:'bool', def:false, w:1, hint:'따로 약정서를 받지 않을 때만 켜세요.'},
+      {k:'ncPeriod', l:'경업 기간', def:'1년', show:d => d.ncIn}, {k:'ncKm', l:'반경(km)', type:'number', def:'3', show:d => d.ncIn},
+      {k:'dmgFixed', l:'퇴직절차 위반 정액 손해배상 문장', type:'bool', def:false, w:1, hint:'근로기준법 제20조 위반 소지가 있어 기본으로 꺼 두었습니다.'},
+      {k:'dmgAmt', l:'정액(원)', type:'number', def:'10000000', show:d => d.dmgFixed},
+      {k:'copyright', l:'저작권 귀속 조항', type:'bool', def:true, w:1}
+    ]},
+    {t:'비밀유지 · 복무 · 기타', f:[
+      {k:'record', l:'비밀유지 제5호(특히 보호할 기록)', type:'textarea', w:1},
+      {k:'rules', l:'업무에 관한 사항(한 줄에 한 항)', type:'textarea', w:1, hint:'①~③ 기본 문장 뒤에 이어 붙습니다.'},
+      {k:'etc', l:'기타조건(한 줄에 한 항)', type:'textarea', w:1},
+      SIGNDATE
     ]}
   ],
-  sample: {kind:'regular', size:'5+', start:'2027-01-04', prob:'3', probPay:'100', coName:'주식회사 한빛소프트웨어', coCeo:'김대표', coNo:'123-45-67890', coTel:'02-1234-5678', coAddr:'서울특별시 강남구 테헤란로 100, 7층', emName:'이근로', emBirth:'1995-03-15', emTel:'010-1234-5678', emAddr:'서울특별시 마포구 월드컵로 10', place:'본사 사무실(서울 강남구) 및 회사가 지정하는 장소', job:'웹 서비스 개발 및 유지보수', pay:'3200000', allow:'식대: 200000\n직책수당: 100000', bonus:'', payDay:'10'},
+  sample: {ind:'vet', coName:'푸른숲동물의료센터', coCeo:'한가람', coAddr:'서울특별시 서초구 반포대로 12, 3층', emName:'이하늘', emAddr:'서울특별시 동작구 상도로 45', emTel:'010-1234-5678', emMail:'sky@example.com', job:'수의테크니션(입원 동물 관리 및 진료 보조)', start:'2027-01-04', base:'2400000', otH:'10', night:true, meal:true},
   checks(d) {
-    const c = []; const w = workHours(d); const mw = num(d.minWage);
-    if (d.kind !== 'regular' && d.start && d.end && d.end <= d.start) c.push(['w', '계약 종료일이 개시일보다 빠릅니다.']);
-    if (d.kind !== 'regular' && d.start && d.end) {
-      const yrs = (new Date(d.end) - new Date(d.start)) / 864e5 / 365;
-      if (yrs > 2) c.push(['w', '기간제 근로는 원칙적으로 2년을 넘길 수 없습니다(기간제법 제4조). 2년을 넘으면 기간의 정함이 없는 근로자로 봅니다.']);
-      if (d.prob !== '0' && d.probPay === '90' && yrs < 1) c.push(['w', '1년 미만 계약은 수습 중에도 최저임금을 감액할 수 없습니다(최저임금법 제5조). 90%는 쓸 수 없어요.']);
+    const c = []; const w = wage(d); const s = shiftHours(d); const mw = num(d.minWage);
+    if (d.end && d.start && d.end <= d.start) c.push(['w', '계약종료일이 입사일보다 빠릅니다.']);
+    if (d.end && d.start && days(d.start, d.end) > 730) c.push(['w', '기간제 근로는 2년을 넘길 수 없습니다(기간제법 제4조).']);
+    if (d.prob !== '0' && d.probPay === '90') c.push(['', '수습 90% 감액은 1년 이상 계약, 수습 3개월 이내, 단순노무 직종이 아닐 때만 가능합니다(최저임금법 제5조).']);
+    if (s) {
+      const need = s.work >= 480 ? 60 : s.work >= 240 ? 30 : 0;
+      if (s.brk < need) c.push(['w', `주간 근무 ${Math.round(s.work/6)/10}시간에는 휴게 ${need}분 이상이 필요합니다(근로기준법 제54조).`]);
+      if (s.work > 480) c.push(['w', `주간 1일 근로 ${Math.round(s.work/6)/10}시간 — 8시간 초과분은 연장근로입니다.`]);
     }
-    if (d.prob !== '0' && d.probPay === '90') c.push(['', '수습 90% 감액은 수습 시작 후 3개월까지, 단순노무 직종이 아닐 때만 가능합니다.']);
-    if (!w) c.push(['w', '시업·종업 시각을 입력하세요.']);
-    else {
-      if (!w.days) c.push(['w', '근무 요일을 하나 이상 고르세요.']);
-      if (w.days && (d.days || []).includes(d.hol)) c.push(['w', '주휴일이 근무 요일에 들어 있습니다.']);
-      const work = w.daily * 60 + w.brk;
-      const need = work >= 480 ? 60 : work >= 240 ? 30 : 0;
-      if (w.brk < need) c.push(['w', `근로시간 ${h1(work/60)}시간에는 휴게 ${need}분 이상이 필요합니다(근로기준법 제54조).`]);
-      if (w.daily > 8) c.push(['w', `1일 소정근로시간 ${h1(w.daily)}시간 — 8시간을 넘을 수 없습니다(제50조). 초과분은 연장근로로 따로 합의하세요.`]);
-      if (w.weekly > 40) c.push(['w', `주 소정근로시간 ${h1(w.weekly)}시간 — 40시간을 넘을 수 없습니다(제50조).`]);
-      else if (w.weekly) c.push(['', `1일 ${h1(w.daily)}시간 · 주 ${h1(w.weekly)}시간${w.weekly >= 15 ? ' · 주휴수당 대상' : ' · 주 15시간 미만이라 주휴일·연차 적용 제외'}`]);
-      if (d.kind === 'part' && w.weekly >= 40) c.push(['w', '주 40시간이면 단시간 근로자가 아닙니다. 계약 종류를 다시 확인하세요.']);
-      if (d.kind !== 'part' && w.weekly && w.weekly < 40) c.push(['', '통상 근로자보다 근로시간이 짧다면 계약 종류를 "단시간"으로 하는 것이 맞습니다.']);
+    if (d.payType === 'month' && w.base) {
+      if (mw && w.hourly < mw) c.push(['w', `통상시급 ${won(w.hourly)}원(기본급 ÷ ${w.h}시간) — 최저시급 ${won(mw)}원에 못 미칩니다.`]);
+      else if (mw) c.push(['', `통상시급 ${won(w.hourly)}원 — 최저임금 충족. 월 총액 ${won(w.total)}원, 연봉 ${won(w.year)}원.`]);
+      if (w.ot > 52) c.push(['w', `고정연장 월 ${w.ot}시간 — 주 12시간 한도(월 약 52시간)를 넘습니다(제53조).`]);
+      if (w.ot || w.hol) c.push(['', '고정OT는 실제 연장·휴일근로가 고정시간을 넘으면 차액을 더 지급해야 합니다.']);
     }
-    const base = num(d.pay);
-    if (base && w && w.weekly && mw) {
-      const weekly = Math.min(w.weekly, 40);
-      const holiday = weekly >= 15 ? weekly / 40 * 8 : 0;
-      const monthH = Math.round((weekly + holiday) * 365 / 12 / 7);
-      let hourly = base;
-      if (d.payType === 'month') hourly = base / monthH;
-      if (d.payType === 'year') hourly = base / 12 / monthH;
-      if (d.payType === 'day') hourly = base / w.daily;
-      const lim = mw * (d.prob !== '0' && d.probPay === '90' ? 0.9 : 1);
-      const note = d.payType === 'month' || d.payType === 'year' ? ` (월 ${h1(monthH)}시간 기준, 주휴 포함)` : '';
-      if (hourly < lim) c.push(['w', `기본급 환산 시급 ${won(Math.floor(hourly))}원 — 최저시급 ${won(mw)}원에 못 미칩니다${note}.`]);
-      else c.push(['', `기본급 환산 시급 ${won(Math.floor(hourly))}원${note} — 최저임금 충족.`]);
-    }
-    if (d.size === '5-') c.push(['', '5인 미만: 연장·야간·휴일 가산수당, 연차휴가, 관공서 공휴일 유급휴일 규정이 적용되지 않습니다.']);
+    if (d.payType !== 'month' && mw && num(d.base) && d.payType === 'hour' && num(d.base) < mw) c.push(['w', `시간급 ${won(num(d.base))}원 — 최저시급 미달입니다.`]);
+    if (d.compLeave || d.holSwap) c.push(['', '보상휴가(제57조)와 휴일대체(제55조 제2항)는 근로자대표와의 서면합의가 있어야 실제로 운영할 수 있습니다.']);
+    if (d.uniform && /공제/.test(d.uniformText || '')) c.push(['w', '급여에서 변상액을 공제하려면 퇴직 때 직원 본인의 서면 동의를 따로 받아야 안전합니다(제43조 임금 전액 지급).']);
+    if (d.dmgFixed) c.push(['w', '정액 손해배상 문장은 근로기준법 제20조(위약 예정의 금지) 위반 소지가 큽니다.']);
+    if (/자동\s*종료|즉시\s*해고|징계\s*절차\s*없이/.test((d.etc || '') + (d.rules || ''))) c.push(['w', '"자동 종료·즉시 해고"라고 적어도 법적으로는 해고입니다. 정당한 이유와 서면통지(제23·27조)가 필요합니다.']);
+    if (d.settleExt) c.push(['', '금품청산 연장은 실제 퇴직 때 사직서 등에서 다시 합의를 받아야 효력이 확실합니다(제36조).']);
+    if (d.ncIn) c.push(['', '근로계약서 안의 경업금지는 위약금 없이 두고, 기간·반경은 1년·3km 안팎이 안전합니다.']);
+    if (d.size === '5-') c.push(['', '5인 미만: 공휴일 유급휴일, 연차휴가, 가산수당 규정이 적용되지 않아 관련 조항을 줄였습니다.']);
     return c;
   },
   render(d) {
-    const w = workHours(d) || {daily:0, weekly:0, days:0};
-    const big = d.size !== '5-';
-    const part = d.kind === 'part';
-    const title = part ? '단시간근로자 근로계약서' : d.kind === 'fixed' ? '기간제 근로계약서' : '근로계약서';
-    const days = (d.days || []).length ? `매주 ${esc(DAYS.filter(x => d.days.includes(x)).join('·'))}요일` : `매주 ${BL}`;
-    const payName = {month:'월급', hour:'시급', day:'일급', year:'연봉'}[d.payType] || '월급';
-    const al = lines(d.allow).map(x => { const [a, b] = x.split(/[:：]/); return `<tr><th>${esc(a.trim())}</th><td>${b && num(b) ? won(num(b)) + '원' : esc((b || '').trim())}</td></tr>`; }).join('');
-    const ins = d.ins || [];
-    let n = 0;
-    return `<h2>${title}</h2>
-<p>${T(d,'coName')}(이하 "사업주"라 함)과(와) ${T(d,'emName')}(이하 "근로자"라 함)은(는) 다음과 같이 근로계약을 체결한다.</p>
-${art(++n, '근로계약기간', ol([
-  d.kind === 'regular' ? `${D(d,'start')}부터 근로를 개시하며, 기간의 정함이 없는 근로계약으로 한다.` : `${D(d,'start')}부터 ${D(d,'end')}까지로 한다.`,
-  d.prob !== '0' ? `근로 개시일로부터 ${esc(d.prob)}개월은 수습기간으로 하며, 수습기간 중 임금은 정상 임금의 ${esc(d.probPay)}%를 지급한다. 사업주는 수습기간 중 근로자의 업무 적격성을 평가하여 정당한 사유가 있는 경우 본채용을 거부할 수 있다.` : ''
-]))}
-${art(++n, '근무장소', `<p>${T(d,'place')}</p>`)}
-${art(++n, '업무의 내용', `<p>${T(d,'job')}</p>`)}
-${art(++n, '소정근로시간', ol([
-  `${T(d,'ws')}부터 ${T(d,'we')}까지로 하며, 휴게시간은 ${T(d,'bs')}부터 ${T(d,'be')}까지로 한다.`,
-  `1일 소정근로시간은 ${w.daily ? h1(w.daily) : BL}시간, 1주 소정근로시간은 ${w.weekly ? h1(w.weekly) : BL}시간으로 한다.`,
-  part ? '사업주는 근로자의 동의 없이 소정근로시간을 초과하여 근로하게 할 수 없으며, 초과근로는 1주 12시간을 한도로 한다.' : '업무상 필요한 경우 근로자의 동의를 얻어 1주 12시간 한도에서 연장근로를 할 수 있다.'
-]))}
-${art(++n, '근무일 및 휴일', ol([
-  `근무일은 ${days}로 한다.`,
-  w.weekly && w.weekly < 15 ? '1주 소정근로시간이 15시간 미만이므로 주휴일은 부여하지 아니한다(근로기준법 제18조 제3항).' : `주휴일은 매주 ${T(d,'hol')}요일로 하며, 1주 동안 소정근로일을 개근한 경우 유급으로 한다.`,
-  big ? '「근로자의 날 제정에 관한 법률」에 따른 근로자의 날과 「관공서의 공휴일에 관한 규정」에 따른 공휴일 및 대체공휴일은 유급휴일로 한다.' : '「근로자의 날 제정에 관한 법률」에 따른 근로자의 날은 유급휴일로 한다.'
-]))}
-${art(++n, '임금', `<table><tr><th>${payName}</th><td>${num(d.pay) ? won(num(d.pay)) + '원' : BL}</td></tr>${al}<tr><th>상여금</th><td>${val(d,'bonus') ? esc(d.bonus) : '없음'}</td></tr></table>
-${ol([
-  `임금은 매월 1일부터 말일까지를 산정기간으로 하여 매월 ${T(d,'payDay')}일에 지급한다. 지급일이 휴일인 경우 그 전일에 지급한다.`,
-  d.payWay === 'cash' ? '임금은 근로자에게 직접 통화로 지급한다.' : '임금은 근로자 명의의 예금통장에 입금하는 방법으로 지급한다.',
-  big ? (part ? '소정근로시간을 초과한 근로에 대하여는 통상임금의 100분의 50 이상을 가산하여 지급하며, 야간근로(22시~06시) 및 휴일근로에 대하여도 근로기준법에 따라 가산하여 지급한다.' : '연장·야간(22시~06시)·휴일근로에 대하여는 근로기준법 제56조에 따라 통상임금의 100분의 50 이상을 가산하여 지급한다.') : '연장·야간·휴일근로에 대하여는 실제 근로한 시간에 대하여 통상임금을 지급한다.',
-  '사업주는 임금을 지급할 때 임금의 구성항목·계산방법, 공제 내역 등을 적은 임금명세서를 교부한다.'
-])}`)}
-${art(++n, '연차유급휴가', `<p>${big ? (w.weekly && w.weekly < 15 ? '1주 소정근로시간이 15시간 미만이므로 연차유급휴가는 적용하지 아니한다.' : part ? '연차유급휴가는 근로기준법 제60조에 따라 통상 근로자의 근로시간에 비례하여 부여한다.' : '연차유급휴가는 근로기준법 제60조에서 정하는 바에 따라 부여한다.') : '상시 근로자 5인 미만 사업장으로 근로기준법 제60조는 적용되지 아니하며, 사업주가 별도로 정하는 바에 따라 휴가를 부여할 수 있다.'}</p>`)}
-${art(++n, '사회보험 적용', `<p>${['고용보험','산재보험','국민연금','건강보험'].map(x => (ins.includes(x) ? '☑' : '☐') + ' ' + x).join('&emsp;')}</p>`)}
-${art(++n, '근로계약서 교부', `<p>사업주는 근로계약을 체결함과 동시에 본 계약서를 사본하여 근로자의 교부 요구와 관계없이 근로자에게 교부한다(근로기준법 제17조${part || d.kind === 'fixed' ? ', 기간제 및 단시간근로자 보호 등에 관한 법률 제17조' : ''}).</p>`)}
-${art(++n, '기타', ol([
-  ...lines(d.extra).map(esc),
-  '이 계약에 정함이 없는 사항은 근로기준법 등 노동관계 법령 및 회사의 취업규칙에 따른다.'
-]))}
-${sigBlock(d)}`;
+    const big = d.size !== '5-'; const fixed = !!val(d, 'end'); const w = wage(d);
+    const cols = d.night ? 2 : 1;
+    const row = (lab, a, b) => `<tr><th>${lab}</th><td>${a}</td>${cols === 2 ? `<td>${b}</td>` : ''}</tr>`;
+    const table = `<table class="c"><tr><th>구분</th><th>${cols === 2 ? '주간 근무' : '근무'}</th>${cols === 2 ? '<th>야간 근무</th>' : ''}</tr>
+      ${row('근로일', T(d,'days'), T(d,'nDays'))}${row('근로시간', `${T(d,'ws')} ~ ${T(d,'we')}`, T(d,'nTime'))}
+      ${row('휴게시간', `${T(d,'bs')} ~ ${T(d,'be')}`, T(d,'nBreak'))}${row('주휴일', T(d,'hol'), T(d,'nHol'))}</table>`;
+    const wageTable = `<table class="c"><tr><th>구분</th><th>금액(원)</th><th>비고</th><th>산정 방식</th></tr>
+      <tr><td>기본급(주휴수당 포함)</td><td class="r">${w.base ? won(w.base) : ''}</td><td>월 ${w.h}시간</td><td><small>통상임금×월소정근로시간</small></td></tr>
+      <tr><td>고정연장근로수당</td><td class="r">${w.base ? won(w.otPay) : ''}</td><td>월 ${w.ot || 0}시간</td><td><small>통상임금×월고정연장근로시간×1.5배</small></td></tr>
+      <tr><td>고정휴일근로수당</td><td class="r">${w.base ? won(w.holPay) : ''}</td><td>월 ${w.hol || 0}시간</td><td><small>통상임금×월고정휴일근로시간×1.5배(1일 8시간 초과분은 2.0배)</small></td></tr>
+      <tr><td>통상임금(시급)</td><td class="r">${w.hourly ? won(w.hourly) : ''}</td><td></td><td></td></tr>
+      <tr><th>월급여(총액)</th><th style="text-align:right">${w.total ? won(w.total) : ''}</th><td></td><td></td></tr></table>`;
+    const payRows = [
+      '지각, 결근, 조퇴, 외출, 휴가, 휴직 등이 발생할 경우 임금액은 가감됨에 동의한다.',
+      `임금은 초일부터 말일까지 합계액을 산정하여 ${T(d,'payDay')}(해당일이 주말 또는 공휴일과 겹칠 경우 사업장의 관행에 따른다)에 을의 계좌로 일괄 지급한다.<span style="display:block;text-align:right;text-indent:0">${BL} 은행&ensp;입금계좌: ${BL}${BL}</span>`,
+      '임금은 반드시 근로자 본인 명의의 계좌로 지급한다. 을은 입사 시 본인 명의의 통장 사본을 제출해야 하며, 어떠한 경우에도 제3자를 통한 대리 수령은 허용하지 않는다.',
+      '위 임금 총액에서 4대보험료, 근로소득세 및 지방소득세를 공제하고 지급한다.'
+    ];
+    const privacy = d.privacy ? privacyBlock('개인정보 수집·이용 및 CCTV 설치에 관한 동의', (r => (r.splice(2, 0, ['CCTV 설치에 관한 동의', '시설보안·사고 대응 목적에 한해 운영되며, 촬영 구역·보관기간·열람절차는 개인정보보호법 및 내부 지침에 따름']), r))(PRIVACY_ROWS('근로기준법에 따른 명부 및 임금대장 작성, 4대보험 신고, 소득세법에 따른 납세신고, 직무수행능력평가 및 검증, 제증명 발급, 유사시 비상연락망 관리 등'))) : '';
+    return `<h2>근 로 계 약 서</h2>${opening(d, '근로계약')}
+${partyTable(d, [['갑', CO_ROWS], ['을', EM_ROWS]])}${privacy}
+${arts([
+  {t:'근로장소 및 담당업무', p:[
+    {h:`<span class="lb">근로장소</span>${T(d,'place')}<br><span class="lb" style="margin-inline-start:1.7em">업무</span>${T(d,'job')}`, note:'직종별 담당업무 표현은 자유롭게 수정할 수 있습니다.'},
+    {h:'갑은 경영상 또는 업무상 필요하다고 인정되는 경우 을의 생활상 불이익이 현저하지 않는 한 근무장소와 업무내용을 변경할 수 있다.', note:'근로장소와 업무에 조정 근거를 두어야 나중에 근무지나 업무를 바꿀 때 부당전직 다툼을 줄일 수 있습니다.'}
+  ]},
+  {t:'계약기간', pre:`<p class="ck">${box(fixed)} 기간의 정함이 있음&ensp;${box(!fixed)} 기간의 정함이 없음</p>`, p:[
+    `${D(d,'start')} ~ ${fixed ? D(d,'end') : ''}`,
+    ...lines(d.termNote).map(esc),
+    fixed && '근로계약이 정해져 있는 경우 및 당사자 일방으로부터 별도의 의사표시가 없는 경우, 본 계약은 계약기간의 만료와 동시에 자동으로 종료되는 것으로 한다.',
+    fixed && '계약기간이 만료되는 경우 갑은 경영상 필요, 을의 근무평가 결과 등을 종합하여 갱신 여부를 결정하며, 본 계약은 갱신을 예정하지 아니한다. 갱신하는 경우에는 근로계약서를 다시 작성한다.'
+  ], note: fixed ? '기간제 근로는 총 2년을 넘길 수 없으며, 넘으면 기간의 정함이 없는 근로자로 봅니다.' : '계약종료일을 비워 두면 기간의 정함이 없는 근로계약(정규직)으로 작성됩니다.'},
+  d.prob !== '0' && {t:'수습 및 시용', p:[
+    `수습기간은 ${esc(d.prob)} 개월로 하며, 근속연수에 포함한다.`,
+    {h:`수습기간 동안의 임금은 매월 임금의 ${esc(d.probPay)} %를 지급한다.`, note:`입사 후 ${esc(d.prob)}개월은 업무 적합성을 보는 수습기간이며, 수습 중 임금은 ${esc(d.probPay)}%를 지급합니다.`},
+    `갑은 수습기간 중 ${T(d,'evalAt')}에 ${T(d,'evalItems')} 등에 대하여 업무적격성 평가를 할 수 있으며, 평가는 같은 시기에 입사한 근로자에게 같은 기준으로 실시하는 것을 원칙으로 한다.`,
+    {h:'수습기간 중 근태·업무능력·교육태도·건강상태·품행 등을 고려하여 업무 수행에 부적격하다고 판단되는 경우 및 상급자·고객의 컴플레인이 접수됨에 따라 사업 운영 등에 어려움을 겪는 경우, 갑은 을의 본채용을 거부할 수 있으며 이 때 근로계약은 종료된다.', note:'본채용 거부도 해고와 같이 사유를 서면으로 통지해야 효력이 있으므로(근로기준법 제27조), 평가 결과를 기록으로 남겨 두시는 것이 중요합니다.'}
+  ], note:'수습 평가 결과에 따라 근로관계를 보다 자유롭게 정리하고자 하시면, 수습기간을 두는 대신 1~3개월의 단기 근로계약을 먼저 체결하시는 방법도 가능합니다.'},
+  {t:'근로시간 및 휴게시간', p:[
+    {h:`을의 소정근로일, 근로시간 및 휴게시간은 아래와 같다.${table}`, note:'휴게시간은 직원이 자유롭게 쓸 수 있어야 휴게로 인정되므로 실제 운영도 이에 맞춰 주시는 것을 권장드립니다.'},
+    '갑의 상황 및 근무 편성에 따라 근무일, 근무시간, 휴게시간, 주휴일은 변동될 수 있으며, 갑은 사업 운영 일정에 따라 을과 협의하여 근무표와 근무일을 조정할 수 있다.',
+    '상기 소정근로시간은 업무시작시간과 업무종료시간을 뜻하며, 을은 업무시작시간에 맞추어 업무에 착수할 준비를 마쳐야 한다.',
+    {h:'갑의 명시적인 사전 승인을 얻지 아니하고 업무시작시간 및 업무종료시간 외에 사업장에 체류하는 시간은 근로시간으로 인정하지 않으며 임금 산정에 반영하지 아니한다.', note:'승인 없는 체류 시간은 근로시간으로 보지 않는다는 문장으로 사용자 의도와 무관한 연장근로를 줄일 수 있습니다.'},
+    {h:'갑의 사정에 따라 연장·야간·휴일근로가 발생할 수 있으며, 이에 따라 연장·야간·휴일근로를 실시함에 동의한다. 위 동의는 근로기준법 제70조 제1항에 따른 야간 및 휴일근로에 대한 동의를 포함한다.', sign:'동의자'},
+    {h:`을은 ${T(d,'holReason')} 법정 공휴일에도 근무표에 따라 근무할 수 있음에 동의한다.`, note:'여성 직원의 야간(22:00~06:00)·휴일근로에 필요한 본인 동의도 위 서명으로 함께 받습니다. 다만 임신 중이거나 출산 후 1년이 지나지 않은 직원은 본인의 청구 또는 동의와 별도로 고용노동부장관의 인가를 받아야 야간·휴일 근무가 가능합니다.'},
+    d.holAnnual && {h:'스케줄에 의하여 을의 소정 근로일이 공휴일이 되는 경우, 을은 본인의 연차휴가를 사용하여 해당일을 휴일로 진행할 수 있다.', note:'직원이 원할 때 공휴일을 본인 연차로 쉴 수 있게 하는 조항이며, 연차 사용을 강제하는 근거로 쓰시면 안 됩니다.'},
+    d.compLeave && {h:'연장·야간·휴일근로가 발생하였을 때 수당 지급에 갈음하여 근로기준법 제57조에 따라 보상휴가를 부여할 수 있다.', note:'보상휴가는 근로자대표와 서면합의가 있어야 실제로 운영할 수 있습니다.'}
+  ]},
+  {t:'휴일', p:[
+    {h: big ? '주휴일, 노동절, 「관공서의 공휴일에 관한 규정」 제2조에 따른 공휴일 및 대체공휴일은 유급휴일로 한다.' : '주휴일 및 노동절은 유급휴일로 한다.', note: big ? '주휴일, 노동절, 공휴일과 대체공휴일은 유급휴일입니다.' : ''},
+    '위 제1항에도 불구하고 을이 1주 동안 소정근로일을 개근하지 아니할 경우 주휴일은 무급휴일로 한다.',
+    big && d.holSwap && {h:'갑은 근로기준법 제55조 제2항 단서에 따라 근로자대표와 서면으로 합의한 경우 제1항의 공휴일(노동절 제외)을 특정한 근로일로 대체할 수 있으며, 이 경우 대체된 공휴일은 통상의 근로일로 하고 대체된 근로일을 휴일로 한다.', note:'공휴일을 다른 근무일로 바꾸는 휴일대체는 근로자대표와 서면합의가 있어야 실제로 운영할 수 있습니다.'}
+  ]},
+  {t:'휴가', p: big ? [
+    d.fiscal ? '갑은 을에게 근로기준법에 따라 연차휴가를 부여하며, 연차휴가는 매년 1월 1일부터 12월 31일까지(회계연도)를 기준으로 산정하는 것을 원칙으로 하고, 입사한 해에는 근무 기간에 비례하여 부여한다.' : '갑은 을에게 근로기준법 제60조에 따라 입사일을 기준으로 연차휴가를 부여한다.',
+    `을은 연차휴가의 사용을 요청할 경우 사용하려는 달의 전달 ${T(d,'reqDay')}일까지 서면으로 신청서를 제출하는 것을 원칙으로 하며, 을의 연차휴가 사용으로 인하여 사업운영에 막대한 지장이 있는 경우 갑은 시기변경권을 행사할 수 있다.`,
+    '불가피한 사유로 당일 연차사용을 요청할 경우, 절차에 따라 출근시간 전까지 유선승인 후 전자승인을 모두 받아야 한다. 출근 시간 이후에 승인 요청 시, 회사는 이를 승인하지 않을 수 있으며 해당 근무일은 결근으로 간주된다. 결근 처리된 경우, 해당 일의 임금은 공제된다.',
+    '갑은 근로기준법에 따라 발생하는 연차유급휴가 외에 재량으로 약정휴가를 부여할 수 있다.',
+    {h:'갑이 을에게 근로기준법상 연차휴가 이외의 별도 휴가를 부여할 시 근로기준법 제62조에 따라 연차휴가 대체제도를 활용할 수 있다.', note:'연차휴가 대체(예: 방학·휴강 기간)는 근로자대표와 서면합의가 있어야 합니다.'},
+    d.promo && '갑은 근로기준법 제61조에 따른 연차 유급휴가 사용 촉진 제도를 시행할 수 있으며, 적법한 촉진 조치에도 불구하고 을이 사용하지 아니한 연차휴가에 대해서는 미사용 수당을 지급하지 아니할 수 있다.',
+    d.fiscal && {h:'을이 퇴직하는 경우 회계연도를 기준으로 부여한 연차휴가 일수가 입사일을 기준으로 산정한 일수보다 적으면 갑은 그 차이를 정산한다.', note:'사용촉진 절차(근로기준법 제61조)를 거치면 쓰지 않은 연차에 대한 수당 지급 의무가 없어지며, 퇴직 때에는 입사일 기준보다 적게 부여된 일수만 정산합니다.'}
+  ] : ['상시 근로자 5인 미만 사업장으로 근로기준법 제60조는 적용되지 아니하며, 갑은 별도로 정하는 바에 따라 휴가를 부여할 수 있다.']},
+  {t:'임금조건', pre:`<p class="ck">${box(d.payType === 'hour')} 시간급&ensp;${box(d.payType === 'day')} 일급&ensp;${box(d.payType === 'month')} 월급</p>`,
+   p: d.payType === 'month' ? [
+    `임금은 연봉 ${w.year ? won(w.year) : BL}원(퇴직급여 별도)을 12개월로 나누어 매월 ${w.total ? won(w.total) : BL}원을 지급하며, 세부내역은 다음과 같다.`,
+    {h:`위 임금은 기본급, 고정연장근로수당, 고정휴일근로수당 등으로 구성되어 있고 기본급 내에 ${T(d,'include')}이 포함되어 있다.${wageTable}`, note:'예상되는 연장·야간·휴일근로 수당을 매월 급여에 미리 포함해 두는 구조입니다. 고정 시간을 실제 근무에 맞게 정해야 고정OT 세팅의 유효성이 높아집니다.'},
+    ...payRows
+  ] : [
+    `임금은 ${d.payType === 'hour' ? '시간급' : '일급'} ${W(d,'base')}원으로 하며, 연장·야간·휴일근로에 대하여는 근로기준법에 따라 가산하여 지급한다.`,
+    ...payRows
+  ]},
+  d.meal && {t:'식사', p:[`갑은 실제 근무일에 1인 1식당 ${W(d,'mealAmt')}원 이내의 식사를 현물로 제공하는 것을 원칙으로 하며, 제공하지 아니한 식사는 현금으로 지급하거나 이월하지 아니한다.`], note:'식사는 실제 근무한 날에 현물로 제공하고, 제공하지 못한 날의 식대를 현금으로 주거나 다음 달로 넘기지 않는다는 점을 분명히 했습니다.'},
+  {t:'퇴직절차', p:[
+    `을은 퇴직하고자 할 경우 적어도 퇴직희망일 ${T(d,'notice')}일 전에 퇴직원을 제출하여 퇴직 일자를 조율한다.`,
+    {h:`을은 퇴직희망일로부터 ${T(d,'notice')}일 동안 인수인계에 최선을 다한다.`, note:'미리 알리고 인수인계하도록 하여 갑작스러운 인력 공백을 줄이는 조항입니다.'},
+    '을이 퇴직 의사를 통보한 뒤 갑의 승인을 득하지 아니하고 인수인계 없이 결근하는 기간은 무단결근으로 처리한다.',
+    '을은 퇴사하기 전 갑과 관련한 일체의 자료(고객 정보, 내부 운영 자료, 홍보 콘텐츠 등 갑의 사업 운영과 관련한 자료 일체)를 갑에게 반납하며 퇴사 시점으로부터 개인적으로 어떠한 형태로든 소유할 수 없다.',
+    d.uniform && {h:T(d,'uniformText'), note: /공제/.test(d.uniformText || '') ? '변상액을 퇴사 월 급여에서 공제하시려면, 임금 전액 지급 원칙(근로기준법 제43조)에 따라 퇴직 때 직원 본인의 서면 동의를 따로 받고 공제하시는 것이 안전합니다.' : ''},
+    d.welfareCut && '을은 퇴사일 30일 전부터 직원 할인 등 모든 복지 규정에 대하여 제외된다.',
+    '을이 제1항에서 정한 기한까지 퇴직 의사를 밝히지 아니한 경우, 인수인계가 미흡하여 손해가 발생할 경우, 보호 가치 있는 자료가 유출되어 손해가 발생할 경우에는 실제 손해액을 배상하여야 한다.'
+  ]},
+  d.settleExt && {t:'금품청산연장합의', p:['을은 근로기준법 제36조 단서에 의해 월 중도퇴사 시 중도퇴사월에 발생한 임금과 퇴사로 인하여 발생하는 각종 금품에 대해 퇴사월 임금지급일에 갑이 지급함에 동의한다.'], note:'퇴직한 직원의 임금은 원칙적으로 14일 이내에 지급해야 하지만, 급여일에 한 번에 처리할 수 있도록 미리 알리는 조항입니다. 실제 퇴직 때 받는 서류(사직원 등)에서 지급기일 연장에 다시 합의를 받습니다.'},
+  {t:'비밀유지', p:[
+    {h:'을은 재직 중에 직무상 알게 된 비밀 및 개인정보를 타인에게 누설하거나 직무상 목적 외의 용도로 이용하지 않으며, 다음 사항에 해당하는 행위를 하지 않을 것에 동의한다.', items:[
+      '법률상 규정이 있는 경우 등의 정당한 사유 없이 정보주체의 동의를 받지 않고 개인정보를 수집·이용·제공하는 행위',
+      '부정한 방법으로 개인정보를 취득하거나 처리에 관한 동의를 받는 행위',
+      '업무상 알게 된 개인정보를 누설하거나 권한 없이 다른 사람이 이용하도록 제공하는 행위',
+      '정당한 권한 없이 또는 허용된 권한을 초과하여 개인정보를 분실·도난·유출·변조 또는 훼손하는 행위',
+      val(d,'record') && esc(d.record)]},
+    '상기 서약에도 불구하고 업무상 지득한 비밀을 재직 중이나 퇴직 후에라도 분실·도난·유출·변조 또는 훼손하지 않으며 만일 이를 위반할 경우 관계 법령 및 개인정보보호법에 의한 처벌 및 인사조치 등 어떠한 불이익도 감수한다.',
+    '을은 임금과 관련한 내용 일체에 대해서 기밀로 유지한다.',
+    '을은 갑에 종사하며 지득한 각종 비품, 기자재, 작업 도구, 홍보 수단 등에 관한 비밀 유지 의무를 엄수하여야 하고, 재직 중 및 퇴직 후에도 인터넷 커뮤니티, SNS, 리뷰 등에 갑의 사업, 임직원 또는 서비스에 관하여 허위사실을 유포하거나 비방하지 아니하며, 만일 이를 위반하는 경우 이로 인해 발생하는 손해액을 지체없이 변상한다.',
+    !d.ncIn && '비밀유지 및 경업금지에 관한 구체적인 사항은 이 계약과 함께 체결하는 비밀유지서약서 및 경업금지약정서에 따른다.'
+  ], note: d.ncIn ? '' : '근로계약서에는 비밀유지와 평판 훼손 금지의 핵심 의무를 두고, 경업금지 기간·반경과 위약금 금액은 함께 체결하는 비밀유지서약서 및 경업금지약정서에 정했습니다.'},
+  d.ncIn && {t:'경업금지', p:[
+    {h:`을은 재직 중 일체의 겸업 및 경업 행위를 하지 아니하며, 퇴직 후 ${T(d,'ncPeriod')} 동안은 갑의 사업장 소재지로부터 반경 ${T(d,'ncKm')}km 이내에서 다음 각 호의 행위를 하지 않는다.`, items:['유사한 사업을 개설하거나 운영하는 행위', '갑의 고객을 대상으로 직접 또는 간접적으로 유인, 홍보하는 행위', '갑과 경쟁관계에 있는 다른 사업장에 종사하는 행위', '기타 갑의 재산권 및 영업권을 침해할 여지가 있는 행위']}
+  ]},
+  {t:'손해배상', p:[
+    '을이 갑에게 사전에 허가받지 아니하고 결근하였거나 본 근로계약서에 기재된 의무를 위반하였을 경우 또는 을의 고의 또는 중대한 과실로 인하여 갑의 사업 운영에 손해가 발생하는 경우, 을에게는 실제 손해액에 대한 배상의 책임이 있다.',
+    {h:'을이 고의 또는 과실로 갑이 관리하는 시설, 자재, 약품, 설비 등 갑의 자산 및 시설물에 파손이 발생할 경우 을은 실제 발생한 손해에 대하여 책임 의무를 진다.', note:'근로기준법 제20조는 근로계약 불이행에 대한 위약금이나 손해배상액을 미리 정하는 것을 금지하므로, 손해배상은 실제 발생한 손해를 기준으로 청구하시게 됩니다.'},
+    d.dmgFixed && {h:`을이 퇴직절차 규정을 준수하지 아니할 경우 갑에게 ${W(d,'dmgAmt')}원 이상(실제 손해액이 이 금액을 상회할 경우 손해액 만큼)의 손해배상금을 즉시 지급하여야 하며, 지급하지 아니할 경우 갑이 즉시 법적 조치를 취함을 인지한다.`, note:'이 금액도 정해진 금액으로 청구할 수는 없고, 실제 발생한 손해를 입증하셔야 배상을 받으실 수 있습니다. 이 금액을 근거로 급여를 공제하거나 지급을 요구하시면 위반 소지가 있습니다.'}
+  ]},
+  d.copyright && {t:'저작권', p:['을이 갑에 종사하는 동안 갑의 홈페이지, SNS, 언론사, 오프라인 광고 홍보 등 홍보 및 광고 관련한 콘텐츠나 교재·학습물을 제작하거나 동영상 촬영 등에 협조하였을 경우 이는 업무 수행의 일부로 간주하여 저술물 및 저작물에 대한 일체의 권리는 갑에 귀속됨에 동의한다.'], note:'직원이 홍보 영상·콘텐츠 제작에 협조한 경우 그 권리가 갑에 귀속되도록 하는 조항입니다.'},
+  {t:'업무에 관한 사항', p:[
+    '을은 다음과 같은 원내규칙 및 근로사항을 성실히 이행하여야 한다. 을은 맡은 바 업무에 적극적인 자세로 임하며 본 계약에 의하여 부과된 업무를 성실하게 수행한다.',
+    '을은 소정근로일 및 소정근로시간 등을 준수하여야 하며, 정당한 사유나 사전 보고 및 승인 없이 결근하는 경우 이를 무단결근으로 처리한다.',
+    '결근, 지각, 조퇴는 사전에 승인을 받는 것을 원칙으로 하며 불가피한 사유로 사전에 승인을 받지 못한 경우에는 당일 업무 개시 전까지 전화, 문자 등 가용한 수단으로 보고하여 사후 승인을 얻어야 하고, 정당한 사유 없이 이를 이행하지 않을 시에는 무단결근으로 확정한다.',
+    ...lines(d.rules).map(esc)
+  ], note:'복무 수칙과 함께 동료 험담·따돌림·편 가르기를 금지하는 문장을 넣어 위반 시 징계할 수 있는 근거를 두었습니다.'},
+  lines(d.etc).length && {t:'기타조건', p: lines(d.etc).map(esc), note:'비품 무단 반출, 근무 태도, 업무 외 행위, 징계 기준을 모아 둔 조항입니다.'}
+])}
+${signBlock(d, '갑과 을 사이의 근로계약 체결 후, 갑이 을에게 본 계약서의 사본을 교부하였음을 확인하며,<br>아래에 서명·날인을 함으로써 근로기준법상 근로자의 동의가 필요한 항목에 대하여 을의 자유 의사로써 동의하였음을 확인함')}`;
   }
 };
 
-/* ---------- 합의서 ---------- */
+/* ================= 2. 비밀유지서약서 및 경업금지약정서 ================= */
+const NCN = {
+  id: 'ncn', name: '비밀유지·경업금지',
+  presetKeys: ['secrets', 'core', 'ncBiz', 'ncTarget'],
+  groups: [
+    {t:'기본 설정', f:[IND,
+      {k:'parts', l:'포함할 약정', type:'select', opts:[['both','비밀유지서약서 및 경업금지약정서'],['nda','비밀유지서약서만'],['nc','경업금지약정서만']], def:'both', w:1}
+    ]},
+    {t:'갑 (사용자)', company:1, f:COMPANY},
+    {t:'을 (근로자)', f:PERSON},
+    {t:'비밀유지', show:d => d.parts !== 'nc', f:[
+      {k:'secrets', l:'비밀정보 항목(한 줄에 한 호)', type:'textarea', w:1},
+      {k:'years', l:'비밀유지 기간(퇴직 후, 년)', type:'number', def:'5'}
+    ]},
+    {t:'경업금지', show:d => d.parts !== 'nda', f:[
+      {k:'core', l:'습득한 핵심정보', w:1},
+      {k:'ncPeriod', l:'경업 기간', def:'1년'},
+      {k:'ncKm', l:'반경(km)', type:'number', def:'3'},
+      {k:'ncBiz', l:'금지 업종', w:1},
+      {k:'ncAct', l:'금지 행위', type:'textarea', w:1, def:'동종 업계 내 취업, 창업, 또는 유사한 사업의 공동 경영·지분 참여 등 일체의 직접 또는 간접 행위'},
+      {k:'solicit', l:'고객·직원 유인 금지', type:'bool', def:true},
+      {k:'ncTarget', l:'유인 금지 대상', w:1, show:d => d.solicit},
+      {k:'comp', l:'경업금지 대가(원)', type:'number', hint:'비우면 대가 조항 없이 작성'},
+      {k:'compWay', l:'대가 지급 방법', def:'퇴직일로부터 14일 이내 일시 지급', show:d => num(d.comp) > 0},
+      {k:'tier', l:'직급별 차등 조항', type:'bool', def:true},
+      {k:'subst', l:'연수입·연매출 기준 대체 산정', type:'bool', def:false, w:1}
+    ]},
+    {t:'위반 시 책임', f:[
+      {k:'penalty', l:'위약금·위약벌 금액 정하기', type:'bool', def:true, w:1},
+      {k:'pen1', l:'위약금(위반 1회당, 원)', type:'number', show:d => d.penalty},
+      {k:'pen2', l:'위약벌(원)', type:'number', show:d => d.penalty},
+      SIGNDATE
+    ]}
+  ],
+  sample: {ind:'vet', coName:'푸른숲동물의료센터', coCeo:'한가람', coAddr:'서울특별시 서초구 반포대로 12, 3층', emName:'이하늘', emAddr:'서울특별시 동작구 상도로 45', emTel:'010-1234-5678', emMail:'sky@example.com', pen1:'10000000', pen2:'10000000'},
+  checks(d) {
+    const c = [];
+    if (d.parts !== 'nda') {
+      c.push(['', '법원은 보호할 이익, 근로자의 지위, 기간·지역·업종, 대가, 퇴직 경위를 종합해 유효성을 판단합니다(대법원 2009다82244). 일반 직원은 보호할 정보가 적어 효력을 인정받기 어렵습니다.']);
+      const p = val(d, 'ncPeriod'); const y = /(\d+(?:\.\d+)?)\s*년/.exec(p), m = /(\d+)\s*개월/.exec(p);
+      const months = (y ? +y[1] * 12 : 0) + (m ? +m[1] : 0);
+      if (months > 24) c.push(['w', `경업 기간 ${p} — 2년을 넘으면 대부분 무효 또는 단축됩니다.`]);
+      else if (months > 12) c.push(['', `경업 기간 ${p} — 1년을 넘으면 법원이 줄여서 인정하는 경우가 많습니다.`]);
+      if (num(d.ncKm) > 5) c.push(['w', `반경 ${num(d.ncKm)}km — 넓게 정할수록 효력 다툼의 소지가 커집니다.`]);
+      if (!num(d.comp)) c.push(['w', '경업금지 대가가 없습니다. 대가 없는 경업금지는 무효로 판단될 가능성이 큽니다.']);
+      if (d.subst) c.push(['w', '연수입·연매출 100%를 손해액으로 보는 대체 산정은 과다한 손해배상 예정으로 감액될 수 있습니다(민법 제398조 제2항).']);
+    }
+    if (d.penalty) c.push(['w', '위약금·위약벌은 별도 약정서라도 근로관계에 따른 것이면 근로기준법 제20조 위반으로 볼 수 있습니다. 금액이 지나치게 크면 법원이 감액하거나 무효로 봅니다. 직원 전원에게 고액을 일괄로 거는 방식은 피하세요.']);
+    if (d.parts !== 'nc' && num(d.years) > 5) c.push(['w', '비밀유지 기간이 지나치게 길면 법원이 줄여서 인정할 수 있습니다.']);
+    if (d.parts !== 'nc') c.push(['', '영업비밀로 보호받으려면 회사가 실제로 비밀 표시·접근 제한 등 관리를 하고 있어야 합니다(부정경쟁방지법 제2조 제2호).']);
+    return c;
+  },
+  render(d) {
+    const nda = d.parts !== 'nc', nc = d.parts !== 'nda';
+    const name = nda && nc ? '비밀유지서약서 및 경업금지약정서' : nda ? '비밀유지서약서' : '경업금지약정서';
+    const spaced = name.replace(/\s+/g, '').split('').join(' ').replace('및', '&ensp;및&ensp;');
+    const penaltyItems = what => (d.penalty ? [
+      `위약금: 위반 1회당 금 ${W(d,'pen1')}원의 위약금을 을에게 청구할 수 있으며, 반복 또는 다수 위반 시 건별 누적 가산한다.`,
+      `위약벌: 전항의 위약금과는 별도로, 위반 행위가 고의적이거나 반복적으로 이루어진 경우, 또는 중대한 신뢰 훼손 사정이 존재하는 경우 을은 갑에게 추가로 금 ${W(d,'pen2')}원의 위약벌을 지급하여야 한다.`,
+      '손해배상: 상기 위약금 및 위약벌 이외에, 갑이 해당 위반으로 인해 실질적으로 입은 손해가 위약금 및 위약벌 총액을 초과하는 경우, 을은 그 초과 금액에 대하여 별도로 손해배상 책임을 부담한다.'
+    ] : ['손해배상: 을은 위반 행위로 인하여 갑이 입은 손해를 배상하여야 한다.']).concat(what === 'nc' && d.subst ? ['대체 산정: 또는 을이 종사하여 발생한 연수입 또는 설립한 유사 업종 사업체의 연매출의 100%를 기준으로 손해배상액을 대체하여 청구할 수 있다.'] : []);
+    const penNote = d.penalty ? '위약금과 위약벌 금액을 숫자로 적어 두는 조항입니다. 근로기준법 제20조는 근로계약 불이행에 대한 위약금을 미리 정하는 것을 금지하므로 근로계약서가 아닌 별도 약정서에 두었으며, 금액이 지나치게 크면 법원이 줄이거나 무효로 볼 수 있습니다.' : '';
+    return `<h2 class="${name.length > 8 ? 'long' : ''}">${spaced}</h2>${opening(d, name.replace('서약서 및 경업금지약정서', '서약서 및 경업금지약정'))}
+${partyTable(d, [['갑', CO_ROWS], ['을', EM_ROWS]])}
+${arts([
+  {t: nda && nc ? '비밀유지 및 경업금지 약정의 체결' : nda ? '비밀유지 약정의 체결' : '경업금지 약정의 체결', p:[
+    `을은 갑과 체결한 근로계약과는 별도로 갑이 요구하는 ${name}를 필수적으로 체결하여야 하며, 이는 근로계약과 동일한 효력을 가진다.`,
+    `을은 계약 종료 시점 또는 종료 이후 일정 기간 내에 갑이 요청하는 경우, 종료 후 기간에 적용되는 별도의 ${name}를 추가로 체결할 수 있으며, 이에 성실히 협조하여야 한다.`
+  ], note:'근로계약서와 별도로 이 약정서를 함께 체결해야 하며, 퇴직 무렵 필요하면 퇴직 후 적용되는 약정서를 추가로 받을 수 있다는 근거입니다.'},
+  nda && {t:'비밀정보의 정의', p:[{h:'본 서약서에서 말하는 "비밀정보"란, 갑이 제공하거나 을이 업무 수행 과정에서 취득한, 갑에게 권리가 있는 일체의 정보로서, 다음 각 호의 항목을 포함한다.', items: lines(d.secrets).map(esc)}],
+    note:'보호할 정보를 구체적으로 적었습니다. 보호대상이 구체적일수록 유출 시 다툼에서 유리합니다.'},
+  nda && {t:'비밀유지 의무', p:[
+    '을은 재직 중은 물론 계약 종료 후에도 아래의 기간 동안 비밀정보를 제3자에게 누설하거나, 무단으로 이용하거나, 복제·전송하여서는 아니 된다.',
+    `비밀유지 의무 기간은 계약 종료일로부터 ${T(d,'years')}년간으로 한다.`,
+    {h:'단, 다음 각 호의 경우에는 예외로 한다.', items:['법령에 의하여 제출이 강제되는 경우', '법원의 판결, 명령 또는 정부기관의 요구에 따른 경우', '사전에 구체적인 내용을 특정하여 갑의 승인을 득한 경우']},
+    '을은 보유 중인 비밀정보 관련 자료(문서, 서면 자료, 파일 자료, USB, 모바일 메시지, 메모, 노트, 사진 등 포함)를 계약 종료 시 모두 반환하거나, 갑의 요구에 따라 즉시 폐기하여야 한다.'
+  ], note:`비밀유지 기간은 퇴직 후 ${esc(val(d,'years') || '○')}년으로 하고, 퇴직 때 자료를 반환하거나 폐기하도록 했습니다.`},
+  nda && {t:'비밀유지 위반 시 책임', p:[
+    {h:'을이 본 약정서 및 근로계약서의 비밀유지 의무를 위반하여 비밀정보를 무단으로 유출·누설하거나, 제3의 장소에서 사용 또는 제3자에게 제공하거나, 부정한 목적으로 사용한 경우, 갑은 다음 각 호에 따른 법적 조치를 취할 수 있다.', items: penaltyItems('nda'), note: penNote},
+    '이와는 별개로 형사 고발 또는 민사상 청구 등 법률상 가능한 제재 절차를 별도로 진행할 수 있다.'
+  ]},
+  nc && {t:'경업금지 목적 및 범위', p:[
+    `을은 본 계약 또는 위탁 업무의 수행 과정에서 ${T(d,'core')}를 습득한바, 계약 종료 이후 일정 기간 동안 갑과 경쟁 관계에 있는 유사 업종에 종사하거나 유사한 사업을 개시해서는 아니 된다.`,
+    {h:'경업금지의 적용 범위는 다음과 같다.', items:[`계약 종료일로부터 ${T(d,'ncPeriod')}`, `갑의 사업장으로부터 반경 ${T(d,'ncKm')}km 이내`, `금지 업종: ${T(d,'ncBiz')}`, `금지 행위: ${T(d,'ncAct')}`],
+      note:'경업금지는 기간·지역·대상이 지나치게 넓으면 무효가 될 수 있어 대상을 좁혀 두었습니다. 반경을 넓게 정하시면 효력 다툼의 소지가 커집니다.'},
+    d.solicit && {h:`을은 계약 종료 이후에도 ${T(d,'ncTarget')}을 대상으로 한 다음 각 호의 행위를 하여서는 아니 된다.`, items:['이탈을 유도하는 권유 또는 소개', '경쟁 업체로의 유입 유도', '타 기관 이적을 위한 홍보·제안 등의 행위']}
+  ], note:'핵심 정보에 접근하지 않는 일반 직원은 보호할 만한 정보가 적어, 취업 제한을 두더라도 효력을 인정받기 어렵습니다.'},
+  nc && num(d.comp) > 0 && {t:'경업금지 대가', p:[`갑은 을의 경업금지 의무에 대한 대가로 ${M(d,'comp')}을 ${T(d,'compWay')}한다. 갑이 대가를 지급하지 아니한 경우 을은 본 약정의 경업금지 의무에 구속되지 아니한다.`], note:'대가를 지급하면 경업금지 약정의 효력을 인정받을 가능성이 높아집니다.'},
+  nc && {t:'경업금지 적용 차등 및 예외 인정', p:[
+    d.tier && '갑은 을의 역할, 정보 접근 수준, 기밀 보유 정도에 따라 경업금지 기간 또는 거리 제한을 달리 정할 수 있으며, 별도 서면에 구체적으로 명시하여 조율할 수 있다.',
+    {h:'다음 각 호에 해당하는 경우에는 경업금지 조항의 적용에서 예외로 한다.', items:['갑의 서면 동의 또는 사전 승인(대표자 직접 서면 승인 포함)을 받은 경우', '기타 양 당사자의 협의에 따른 합의사항']}
+  ], note: d.tier ? '핵심 정보에 접근하는 직원은 경업 기간·거리를 달리 정할 수 있는 근거입니다.' : ''},
+  nc && {t:'경업금지 위반 시 책임', p:[
+    {h:'을이 본 약정서상의 경업금지 의무를 위반하여 금지된 기간 및 지역 내에서 유사 업종에 종사하거나 창업하는 경우, 또는 기존 고객을 유인·소개·권유하는 행위를 한 경우, 갑은 다음 각 호에 따라 손해배상 및 제재를 청구할 수 있다.', items: penaltyItems('nc'), note: d.penalty ? '경업금지 위반 때 청구할 위약금·위약벌과 손해배상 기준입니다. 금액이 지나치게 크면 법원이 줄이거나 무효로 볼 수 있습니다.' : ''},
+    '이와는 별개로 형사 고발 또는 민사상 청구 등 법률상 가능한 제재 절차를 별도로 진행할 수 있다.'
+  ]},
+  {t:'서명 방식 및 문서 보관', p:['본 약정서는 을이 자필 서명 또는 전자서명의 방식으로 체결하며, 체결된 문서는 갑과 을이 각각 1부 이상 보관한다.', '체결 문서는 서명 원본 또는 PDF 등 보존 가능한 형식으로 보관하여야 하며, 추후 분쟁 발생 시 유효한 증빙자료로 활용될 수 있다.']},
+  {t:'분쟁 해결 및 관할', p:['본 약정서와 관련하여 분쟁이 발생할 경우, 갑과 을은 우선 성실하게 협의하여 자율적으로 해결하도록 노력한다.', '협의로 해결되지 않을 경우, 갑의 사업장 소재지를 관할하는 지방법원을 관할 법원으로 하여 해결한다.', '필요 시 당사자는 법률 대리인이나 관련 조정기관을 통한 조정 절차를 우선 활용할 수 있다.']}
+])}
+${signBlock(d, '상기 본인은 본 서약서의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인하며,<br>본 서약서의 내용에 대하여 어떠한 이의도 없음을 확인합니다.')}`;
+  }
+};
+
+/* ================= 3. 업무용역계약서 ================= */
+const SVC = {
+  id: 'svc', name: '업무용역계약서',
+  presetKeys: ['svcWork', 'svcEdu'],
+  groups: [
+    {t:'기본 설정', f:[IND, {k:'privacy', l:'개인정보 수집·이용 동의', type:'bool', def:true, w:1}]},
+    {t:'갑 (위탁자)', company:1, f:COMPANY},
+    {t:'을 (수탁자)', f:PERSON},
+    {t:'계약기간 · 업무', f:[
+      {k:'start', l:'시작일', type:'date'}, {k:'end', l:'종료일', type:'date', hint:'비우면 기간의 정함이 없음'},
+      {k:'svcWork', l:'위탁 업무', w:1},
+      {k:'svcDays', l:'위탁 업무 수행일', w:1, hint:'예) 화·목(협의에 따라 변경 가능)'},
+      {k:'svcTime', l:'위탁 업무 수행 시간', w:1, hint:'예) 수업 시간표에 따름'},
+      {k:'svcEdu', l:'교육 이념 문장(학원용)', type:'bool', def:false, w:1}
+    ]},
+    {t:'수수료', f:[
+      {k:'feeType', l:'수수료 형태', type:'select', opts:[['fixed','정액'],['rate','비율(매출·수강료 대비)']], def:'fixed'},
+      {k:'fee', l:'정액 수수료(원, 월)', type:'number', show:d => d.feeType === 'fixed'},
+      {k:'feeRate', l:'비율 기준', def:'담당 수강료 매출의 50%', show:d => d.feeType === 'rate', w:1},
+      {k:'feeDay', l:'지급일', def:'익월 15일'},
+      {k:'tax', l:'공제 세목', def:'사업소득세 및 지방소득세(3.3%)'}
+    ]},
+    {t:'종료 · 경업', f:[
+      {k:'autoRenew', l:'통지 없으면 1년 자동 갱신', type:'bool', def:true, w:1},
+      {k:'endNoticeA', l:'갑의 종료 통지(일 전)', type:'number', def:'30'},
+      {k:'endNoticeB', l:'을의 해지 통지(일 전)', type:'number', def:'30'},
+      {k:'nc', l:'계약 종료 후 경업 제한', type:'bool', def:true, w:1},
+      {k:'ncPeriod', l:'경업 기간', def:'1년', show:d => d.nc}, {k:'ncKm', l:'반경(km)', type:'number', def:'3', show:d => d.nc},
+      SIGNDATE
+    ]}
+  ],
+  sample: {ind:'academy', coName:'한솔미술학원', coCeo:'정다운', coAddr:'경기도 수원시 영통구 광교로 77, 4층', emName:'윤서아', emAddr:'경기도 수원시 팔달구 효원로 10', emTel:'010-2345-6789', emMail:'seoa@example.com', start:'2027-01-02', end:'2027-12-31', svcDays:'월·수·금(협의에 따라 변경 가능)', svcTime:'수업 시간표에 따름', fee:'2000000'},
+  checks(d) {
+    const c = [['w', '이름이 용역계약이어도 실제로 출퇴근·근무시간을 정해 주고, 업무를 지시하고, 고정급을 주면 근로자로 인정됩니다(대법원 2004다29736). 퇴직금·4대보험 소급 위험이 있습니다.']];
+    if (d.feeType === 'fixed') c.push(['', '정액 수수료는 근로자성 판단에서 불리한 요소입니다. 실적·비율제로 정할 수 있는지 검토하세요.']);
+    if (/\d{1,2}:\d{2}/.test(d.svcTime || '')) c.push(['w', '수행 시간을 시각으로 못박으면 근무시간 지정으로 보일 수 있습니다.']);
+    if (d.nc) c.push(['', '프리랜서에게 경업 제한을 두면 독립 사업자성과 충돌할 수 있어, 범위를 좁게 유지하세요.']);
+    return c;
+  },
+  render(d) {
+    const fixed = !!val(d, 'end'); const edu = d.svcEdu;
+    const privacy = d.privacy ? privacyBlock('개인정보 수집·이용 동의', PRIVACY_ROWS('위탁 수수료 대장 작성, 소득세법에 따른 납세신고, 업무수행능력 검증, 제증명 발급, 비상연락망 관리 등').map(r => r[0] === '수집 근거' ? ['수집 근거', '개인정보 보호법, 소득세법 등'] : r)) : '';
+    return `<h2>업 무 용 역 계 약 서</h2>${opening(d, '업무용역계약')}
+${partyTable(d, [['갑<br><small>(위탁자)</small>', CO_ROWS], ['을<br><small>(수탁자)</small>', EM_ROWS]])}${privacy}
+${arts([
+  {t:'계약의 목적 및 성질', p:[
+    `본 계약은 갑이 을에게 ${T(d,'svcWork')}를 위탁함에 따라 쌍방의 권리와 의무 사항을 설정하고 위탁 업무를 효과적으로 수행하기 위한 제반 사항을 정하는 데에 목적이 있다.`,
+    '갑은 사업자이며 을은 위탁 업무의 실적에 근거하여 소정의 수수료를 지급받는 개인사업자인바, 갑과 을은 독립 대등한 지위에서 본 계약을 체결한다.',
+    '을은 독립 대등한 사업주체로서 근로기준법의 적용을 받지 아니하며, 이에 따라 갑은 을에 대하여 지휘·감독·지시·명령권을 행사할 수 없고 갑이 을에게 근로를 이유로 하는 수당 및 퇴직금 등의 금품을 지급할 의무가 없음에 동의한다.',
+    '본 업무용역계약에도 불구하고 만약 갑이 을과 새롭게 근로계약을 체결하게 되는 경우, 을의 근로자로서의 지위는 새로운 근로계약의 시작일로부터 발생하게 되고 이로 인해 퇴직금 산정의 기산점 역시 근로계약의 시작일이 됨에 동의한다.',
+    edu && '최상의 교육 서비스를 제공한다는 교육이념 아래, 갑과 을은 교육자의 위치에서 수강생들의 학습권 보장이라는 기본 전제를 바탕으로 모든 권리와 의무를 수행한다.'
+  ], note:'계약서 문구보다 실제 운영이 중요합니다. 출퇴근 시간 지정, 업무 지시, 근태 관리, 고정급 지급이 있으면 근로자로 판단될 수 있습니다.'},
+  {t:'계약기간', pre:`<p class="ck">${box(fixed)} 기간의 정함이 있음&ensp;${box(!fixed)} 기간의 정함이 없음&emsp;${D(d,'start')} ~ ${fixed ? D(d,'end') : ''}</p>`, p:['업무용역계약기간의 정함이 있는 경우는 이에 따르되, 갑과 을의 합의 하에 본 계약기간은 연장 또는 수정될 수 있으며 갑과 을은 계약기간 만료 1개월 전까지 상호 합의 하에 재계약 여부를 결정한다.']},
+  {t:'위탁 업무 범위', p:[`갑은 을에게 다음 업무 일체를 위탁하며, 위탁업무 수행일은 갑과 을이 서로 협의하여 다음과 같이 결정한다.<table><tr><th style="width:30%">위탁 업무 수행일</th><td>${T(d,'svcDays')}</td></tr><tr><th>위탁 업무 수행 시간</th><td>${T(d,'svcTime')}</td></tr></table>`]},
+  {t:'위탁 수수료', p:[
+    d.feeType === 'fixed' ? `갑이 을에게 지급하는 약정금액은 수수료 ${W(d,'fee')}원으로 한다.` : `갑이 을에게 지급하는 수수료는 ${T(d,'feeRate')}로 한다.`,
+    d.feeType === 'fixed' && '다만, 위 수수료의 형태가 비율제가 아닌 정액제라고 하더라도 위 위탁 계약의 성질이 달라지지 아니함을 분명히 한다.',
+    `제1항의 위탁 수수료는 매월 초일부터 말일까지 산정하여 ${T(d,'tax')}를 공제하고 ${T(d,'feeDay')}에 을의 은행 계좌로 입금한다.<span style="display:block;text-align:right;text-indent:0">${BL} 은행&ensp;입금계좌: ${BL}${BL}</span>`,
+    {h:'상기 위탁 수수료는 위탁 업무의 범위 및 질·양의 변화에 따라 갑과 을이 상호 협의하여 조정할 수 있으며 이러할 경우 서면으로 계약한다.', sign:'동의자'}
+  ]},
+  {t:'업무 수행 및 지원', p:[
+    '본 계약상의 업무를 수행하기 위해 출퇴근 등과 관련한 사항은 을이 자유롭게 정하며 갑은 개입하지 아니한다.',
+    '갑은 을에게 자기 책임 하에 성실히 위탁 업무를 수행할 수 있도록 업무와 관련한 어떠한 규정도 적용하지 아니하며 업무 지시를 행하지 아니한다.',
+    '원칙적으로 을은 위탁 업무 수행에 필요한 비품(자료, 도구 등 일체)을 스스로 소유하여 활용하여야 한다.',
+    '제3항에도 불구하고 갑은 을의 효율적인 업무 수행을 위하여 공간 대여 및 각종 사무 용품 등을 지원 및 제공할 수 있으며, 구체적 지원 항목은 갑의 사정에 따라 변동될 수 있다.'
+  ]},
+  {t:'준수사항', p:[
+    '을은 위의 계약 조건으로 계약 기간 내에 위탁 업무를 자기의 책임으로 성실히 수행하여야 한다.',
+    '을은 갑의 요청이 있는 경우 위탁 업무 추진 상황에 대하여 공유하여야 한다.',
+    '을은 원만한 업무의 이행을 위하여 갑의 사업장 고유의 운영 방식과 질서를 침해하지 않으며, 개인적 이익을 목적으로 갑의 영업 자산(시설 및 장비, 고객정보 등)을 이용할 수 없다.',
+    '을은 업무를 수행하면서 취득한 고객의 정보, 광고 방식, 광고 방법 등 기타 영업 활동에 필요한 정보(이하 "영업비밀"이라 한다)를 갑이 명시적으로 승인하지 아니한 방법으로 사용하지 않으며, 사전에 갑의 서면 동의를 득하지 아니하고 영업비밀을 제3자에게 공개하거나 누설하지 아니한다.',
+    '전항의 의무를 위반하여 갑의 비밀을 제3자에게 누설하거나 이를 부당하게 이용하는 경우 이로 인한 민·형사상의 책임을 부담하며, 이로 인하여 갑이 입게 될 손해액을 배상할 것을 약속한다.',
+    d.nc && `을은 영업비밀, 갑의 노하우, 고객 관계 등 보호할 가치 있는 갑의 이익을 고려하여 위탁 계약 종료 후 ${T(d,'ncPeriod')}간 갑의 사업장 반경 ${T(d,'ncKm')}km 이내에서 동종 분야의 업무에 종사하거나 동종 업체를 설립하지 아니한다.`,
+    '을은 위탁 계약 종료 시점으로부터 갑과 관련한 일체의 자료(교재, 고객, 콘텐츠 등 갑의 사업 운영과 관련한 자료 일체)와 관련하여 어떠한 형태로든 개인적으로 소유할 수 없다.',
+    '을은 위탁 계약이 종료되면 그룹 채팅방, 갑의 웹하드·내부 정보망 등 갑의 정보가 유출될 우려가 있는 자료에 접근하지 아니하며 즉시 탈퇴한다.'
+  ]},
+  {t:'권리양도금지', p:['을은 이 계약에 의하여 생긴 권리의무를 제3자에게 양도하거나 담보의 제공에 이용하여서는 아니 된다. 다만, 갑과 을이 합의한 경우는 예외로 한다.']},
+  {t:'겸직 및 대체', p:[
+    '갑은 을이 갑의 영업 활동에 지장을 주지 않는 범위 내에서 타 사업장에서 업무 활동을 하는 것을 제한하지 아니한다.',
+    '을이 불가피한 사유로 위탁 업무를 수행할 수 없는 경우 을은 동 수준의 역량을 보유한 인력(제3자)으로 대체하여 위탁 업무 수행에 차질이 발생하지 않도록 조치하여야 한다.',
+    '제2항의 경우 제3자에 대한 위탁 수수료는 을이 지급한다.'
+  ], note:'겸직 허용과 대체 인력 투입은 을이 독립 사업자라는 점을 보여 주는 조항입니다.'},
+  {t:'계약의 종료, 재계약 및 해지', p:[
+    `제2조의 계약기간이 만료될 때 위탁 계약은 당연 종료된다. 다만, 갑이 경영 및 사업 여건 상 필요하다고 인정할 경우 을과 합의하여 재계약을 체결할 수 있${d.autoRenew ? '으며, 별도의 계약 연장 또는 해지의 통지가 없는 경우 1년간 자동 갱신된 것으로 본다.' : '다.'}`,
+    {h:'갑은 다음 각 호의 사유가 발생하였을 때 계약을 즉시 해지할 수 있다.', items:['을이 본 계약을 위반하였을 때', '업무상 고의 또는 중대한 과실로 갑에게 손해가 발생하였을 때', '을이 1개월 이상 정상적인 위탁 업무 수행이 불가능할 때', '갑의 사정으로 위탁 업무가 폐지되었을 때', '을이 관계 법령상 해당 업무의 결격 사유에 해당하는 때', '을이 정당한 이유 없이 위탁 업무를 수행하지 아니할 때', '기타 위탁 계약을 유지할 수 없는 중대한 사유가 발생한 때']},
+    `본 계약에서 정한 계약기간에도 불구하고 갑은 을이 위탁 업무를 소홀히 하거나 충분한 역량을 발휘하지 못하는 경우에는 ${T(d,'endNoticeA')}일 전에 을에게 위탁 계약 종료를 서면으로 통지함으로써 위탁 계약을 종료할 수 있다.`,
+    `을이 개인적 사유로 계약을 해지하고자 하는 경우에는 ${T(d,'endNoticeB')}일 전에 갑에게 위탁 계약 해지를 서면으로 통보함으로써 위탁 계약을 종료할 수 있다.`
+  ]},
+  {t:'저작권', p:['을이 갑에 종사하는 동안 갑의 업무와 관련한 학습물·콘텐츠를 제작하거나 동영상 촬영 등에 협조하였을 경우 이는 업무 수행의 일부로 간주하여 저술물 및 저작물에 대한 일체의 권리는 갑에 귀속됨에 동의한다.']},
+  {t:'손해배상 등', p:['을이 고의 또는 중대한 과실로 인하여 갑에게 손해를 발생시킨 경우에는 그에 대한 민·형사상 책임을 부담한다.']},
+  {t:'준용 등', p:['본 계약서에서 정하지 않은 사항은 갑과 을이 상호 합의하여 처리함을 원칙으로 하고, 쌍방 합의가 불가한 때에는 관련 법령 및 동종 또는 유사 업무를 하는 업종의 일반 관례에 따라 처리함에 동의한다.', '갑과 을 간에 법률 분쟁이 발생하는 경우 관할법원은 갑의 소재지 관할로 한다.']}
+])}
+${signBlock(d, `갑과 을 사이의 위탁 계약 체결 후, 갑이 을에게 본 계약서의 사본을 교부하였음을 확인하며,<br>서명을 함으로써 을의 동의가 필요한 항목에 대하여 을의 자유 의사로써 동의하였음을 확인함`, {A:`<b>갑 (위탁자)</b><p><span>상호</span><span>${C(d,'coName')}</span><span></span></p><p><span>대표자</span><span>${C(d,'coCeo')}</span><span>(인)</span></p>`, B:`<b>을 (수탁자)</b><p><span>성명</span><span>${C(d,'emName')}</span><span>(인)</span></p>`})}`;
+  }
+};
+
+/* ================= 4. 합의서 ================= */
 const AGR = {
   id: 'agr', name: '합의서',
   groups: [
-    {t:'합의 유형', f:[
-      {k:'type', l:'유형', type:'select', opts:[['retire','퇴직(권고사직) 합의서'],['damage','손해배상(사고·분쟁) 합의서'],['general','일반 합의서']], def:'retire', w:1}
+    {t:'합의 유형', f:[{k:'type', l:'유형', type:'select', opts:[['end','고용계약 종료 합의서'],['settle','종전 계약 정산 합의서'],['retire','권고사직 합의서'],['damage','손해배상(사고·분쟁) 합의서']], def:'end', w:1}]},
+    {t:'회사 (갑)', company:1, show:d => d.type !== 'damage', f:COMPANY},
+    {t:'직원 (을)', show:d => d.type !== 'damage', f:[...PERSON_B, {k:'emAddr', l:'주소', w:1}, {k:'emTel', l:'연락처'}]},
+    {t:'갑', show:d => d.type === 'damage', f:[{k:'aName', l:'성명(상호)'}, {k:'aBirth', l:'생년월일'}, {k:'aAddr', l:'주소', w:1}, {k:'aRole', l:'갑의 지위', def:'가해자'}]},
+    {t:'을', show:d => d.type === 'damage', f:[{k:'bName', l:'성명(상호)'}, {k:'bBirth', l:'생년월일'}, {k:'bAddr', l:'주소', w:1}, {k:'bRole', l:'을의 지위', def:'피해자'}]},
+    {t:'종료 내용', show:d => d.type === 'end' || d.type === 'retire', f:[
+      {k:'endDate', l:'고용종료일', type:'date'}, {k:'lastDay', l:'마지막 근로일', type:'date'},
+      {k:'reason', l:'고용종료 사유', def:'계약기간 만료 및 상호 합의에 따른 근로관계 종료', w:1, show:d => d.type === 'end'},
+      {k:'notDismiss', l:'"해고·권고사직 아님" 확인 문장', type:'bool', def:true, w:1, show:d => d.type === 'end'},
+      {k:'wageLabel', l:'별도 지급 임금 명목', def:'마지막 달 귀속 임금', w:1, show:d => d.type === 'end'},
+      {k:'wageAmt', l:'임금액(원, 세전)', type:'number', show:d => d.type === 'end'},
+      {k:'wageDay', l:'임금 지급일', type:'date', show:d => d.type === 'end'}
     ]},
-    {t:'갑', company:1, show:d => d.type === 'retire', f:COMPANY},
-    {t:'을 (근로자)', show:d => d.type === 'retire', f:PERSON},
-    {t:'갑', show:d => d.type !== 'retire', f:[
-      {k:'aName', l:'성명(상호)'}, {k:'aId', l:'생년월일(사업자번호)'}, {k:'aTel', l:'연락처'}, {k:'aAddr', l:'주소', w:1},
-      {k:'aRole', l:'갑의 지위', def:'가해자', hint:'예) 가해자, 채무자, 임대인'}
+    {t:'종전 계약', show:d => d.type === 'settle', f:[
+      {k:'prevStart', l:'종전 계약 시작일', type:'date'}, {k:'prevEnd', l:'종전 계약 종료일', type:'date'},
+      {k:'newContract', l:'이후 프리랜서 신규 계약 체결', type:'bool', def:true, w:1},
+      {k:'newStart', l:'신규 계약 적용일', type:'date', show:d => d.newContract}
     ]},
-    {t:'을', show:d => d.type !== 'retire', f:[
-      {k:'bName', l:'성명(상호)'}, {k:'bId', l:'생년월일(사업자번호)'}, {k:'bTel', l:'연락처'}, {k:'bAddr', l:'주소', w:1},
-      {k:'bRole', l:'을의 지위', def:'피해자'}
+    {t:'사건', show:d => d.type === 'damage', f:[
+      {k:'event', l:'사건·분쟁 경위', type:'textarea', w:1},
+      {k:'payer', l:'지급하는 쪽', type:'select', opts:[['a','갑 → 을'],['b','을 → 갑']], def:'a'},
+      {k:'noPunish', l:'형사 처벌불원', type:'bool', def:false}
     ]},
-    {t:'합의 내용', f:[
-      {k:'retireDate', l:'퇴직일', type:'date', show:d => d.type === 'retire'},
-      {k:'reason', l:'퇴직 사유', type:'select', opts:[['rec','회사의 권고에 의한 사직'],['self','근로자의 자발적 사직']], def:'rec', show:d => d.type === 'retire'},
-      {k:'event', l:'사건·분쟁 경위', type:'textarea', w:1, show:d => d.type !== 'retire', hint:'언제, 어디서, 무슨 일이 있었는지 사실만 간단히'},
-      {k:'amount', l:d => d.type === 'retire' ? '위로금(원)' : '합의금(원)', type:'number', hint:'퇴직금·미지급 임금과 별도 금액'},
-      {k:'payer', l:'지급하는 쪽', type:'select', opts:[['a','갑 → 을'],['b','을 → 갑']], def:'a', show:d => d.type !== 'retire'},
-      {k:'payDate', l:'지급 기한', type:'date'},
-      {k:'account', l:'입금 계좌', hint:'은행 / 계좌번호 / 예금주', w:1},
-      {k:'opts', l:'포함할 조항', type:'checks', w:1, opts:d => d.type === 'retire'
-        ? ['퇴직금 및 법정수당 별도 지급','부제소(추가 청구 포기)','비밀유지','상호 비방 금지','업무 인수인계']
-        : d.type === 'damage' ? ['부제소(추가 청구 포기)','형사 처벌불원','비밀유지','상호 비방 금지'] : ['부제소(추가 청구 포기)','비밀유지','상호 비방 금지'],
-        def:() => ['퇴직금 및 법정수당 별도 지급','부제소(추가 청구 포기)','비밀유지']},
-      {k:'extra', l:'기타 합의 사항', type:'textarea', w:1, hint:'한 줄에 한 항목씩'},
-      ...SIGN
+    {t:'합의금 · 조항', f:[
+      {k:'amount', l:d => d.type === 'retire' ? '위로금(원)' : '합의금(원, 세전)', type:'number'},
+      {k:'payWithin', l:'지급 기한(효력발생일로부터 N일)', type:'number', def:'14', show:d => d.type === 'end'},
+      {k:'payDate', l:'지급 기한(날짜)', type:'date', show:d => d.type !== 'end'},
+      {k:'account', l:'입금 계좌(은행/계좌번호/예금주)', w:1},
+      {k:'returnDays', l:'물품 반환 기한(일)', type:'number', def:'7', show:d => d.type === 'end'},
+      {k:'noSue', l:'부제소(일체의 법적 절차 포기)', type:'bool', def:true, w:1},
+      {k:'secret', l:'비밀유지·비방 금지', type:'bool', def:true, w:1},
+      {k:'refund', l:'위반 시 합의금 반환', type:'bool', def:true, w:1},
+      {k:'extra', l:'기타 합의 사항(한 줄에 한 항)', type:'textarea', w:1},
+      SIGNDATE, FIRM
     ]}
   ],
-  sample: {type:'retire', coName:'주식회사 한빛소프트웨어', coCeo:'김대표', coNo:'123-45-67890', coAddr:'서울특별시 강남구 테헤란로 100, 7층', emName:'박직원', emBirth:'1988-07-02', emTel:'010-9876-5432', emAddr:'경기도 성남시 분당구 판교로 20', retireDate:'2027-01-31', reason:'rec', amount:'9000000', payDate:'2027-02-10', account:'국민은행 123456-78-901234 박직원'},
-  checks(d) {
-    const c = []; const o = d.opts || [];
-    if (!num(d.amount)) c.push(['w', '금액을 입력하세요.']);
-    if (d.type === 'retire') {
-      if (o.includes('부제소(추가 청구 포기)') && !o.includes('퇴직금 및 법정수당 별도 지급')) c.push(['w', '퇴직금 청구권은 퇴직 전에 미리 포기할 수 없습니다. 부제소 조항을 넣을 때는 "퇴직금 별도 지급"도 함께 넣으세요.']);
-      if (d.reason === 'rec') c.push(['', '권고사직은 고용보험 상실 사유를 "회사 권유"로 신고하면 근로자가 실업급여를 받을 수 있습니다. 다만 회사가 고용지원금을 받고 있다면 감원 방지 기간 요건을 확인하세요.']);
-      if (d.payDate && d.retireDate) {
-        const gap = (new Date(d.payDate) - new Date(d.retireDate)) / 864e5;
-        if (gap > 14) c.push(['w', '금품 청산은 퇴직 후 14일 이내가 원칙입니다(근로기준법 제36조). 늦추려면 당사자 합의로 기일 연장을 명시하세요.']);
-      }
-    }
-    if (o.includes('형사 처벌불원')) c.push(['', '처벌불원 의사는 반의사불벌죄(폭행·과실치상 등)에서만 처벌을 막습니다. 수사기관 제출용이면 합의서 원본과 신분증 사본을 함께 준비하세요.']);
-    if (o.includes('부제소(추가 청구 포기)')) c.push(['', '부제소 합의 후에는 예상하지 못한 후유증 등 사정이 없는 한 추가 청구가 어렵습니다. 금액을 충분히 확인하세요.']);
-    return c;
-  },
-  render(d) {
-    const o = d.opts || []; const r = d.type === 'retire';
-    const A = r ? `${T(d,'coName')}(이하 "갑"이라 한다)` : `${T(d,'aName')}(이하 "갑"이라 한다)`;
-    const B = r ? `${T(d,'emName')}(이하 "을"이라 한다)` : `${T(d,'bName')}(이하 "을"이라 한다)`;
-    const [payer, payee] = !r && d.payer === 'b' ? ['을', '갑'] : ['갑', '을'];
-    const title = r ? '퇴직 합의서' : d.type === 'damage' ? '손해배상 합의서' : '합 의 서';
-    let n = 0; const A_ = (t, b) => art(++n, t, b);
-    let body = '';
-    if (r) {
-      body += A_('목적', `<p>본 합의는 갑과 을 사이의 근로관계 종료와 관련한 제반 사항을 정함을 목적으로 한다.</p>`);
-      body += A_('근로관계의 종료', `<p>갑과 을은 ${d.reason === 'rec' ? '갑의 권고에 따라 을이 이를 수락하는 방식으로' : '을의 자발적인 의사에 따라'} ${D(d,'retireDate')}자로 근로관계를 종료하기로 합의한다.</p>`);
-      body += A_('위로금의 지급', ol([
-        `갑은 을에게 퇴직 위로금으로 ${M(d,'amount')}을 ${D(d,'payDate')}까지 지급한다.`,
-        `위로금은 을 명의의 계좌(${T(d,'account')})로 지급하며, 관계 법령에 따른 세금은 원천징수한다.`,
-        o.includes('퇴직금 및 법정수당 별도 지급') ? '위로금은 퇴직금, 미지급 임금, 미사용 연차휴가수당 등 법령상 지급 의무가 있는 금품과는 별도로 지급하며, 해당 금품은 근로기준법 및 근로자퇴직급여 보장법에 따라 정산하여 지급한다.' : ''
-      ]));
-      if (d.reason === 'rec') body += A_('고용보험 신고', `<p>갑은 을의 고용보험 피보험자격 상실 신고 시 상실 사유를 "회사의 권유에 의한 퇴사"로 사실대로 신고한다.</p>`);
-      if (o.includes('업무 인수인계')) body += A_('업무 인수인계', `<p>을은 퇴직일까지 담당 업무와 관련 자료를 갑이 지정하는 자에게 성실히 인수인계하고, 회사 소유의 자료·장비를 반환한다.</p>`);
-    } else {
-      body += A_('합의의 대상', `<p>${val(d,'event') ? esc(d.event).replace(/\n/g, '<br>') : BL}</p><p>(이하 위 사안을 "본건"이라 한다.)</p>`);
-      body += A_('합의금의 지급', ol([
-        `${payer}은(는) ${payee}에게 본건에 관한 합의금으로 ${M(d,'amount')}을 ${D(d,'payDate')}까지 지급한다.`,
-        `합의금은 ${payee} 명의의 계좌(${T(d,'account')})로 입금하는 방법으로 지급한다.`,
-        `${payer}이(가) 위 기한까지 합의금을 지급하지 아니한 경우 ${payee}은(는) 본 합의를 해제할 수 있다.`
-      ]));
-      if (o.includes('형사 처벌불원')) body += A_('처벌불원', `<p>을은 본건과 관련하여 갑에 대한 형사처벌을 원하지 아니하며, 수사기관 및 법원에 처벌불원 의사를 표시한다. 다만 갑이 제2조의 합의금을 지급하지 아니하는 경우에는 그러하지 아니하다.</p>`);
-    }
-    if (o.includes('부제소(추가 청구 포기)')) body += A_('부제소', `<p>${r ? '을은 본 합의서에서 정한 금품 및 법령상 지급 의무가 있는 금품을 지급받는 것 외에 근로관계와 관련하여' : '갑과 을은 본건과 관련하여 본 합의서에서 정한 것 외에'} 향후 민사·형사·행정상 일체의 이의를 제기하거나 추가로 청구하지 아니한다.</p>`);
-    if (o.includes('비밀유지')) body += A_('비밀유지', `<p>갑과 을은 본 합의의 존재 및 내용을 제3자에게 누설하지 아니한다. 다만 법령에 따라 공개가 요구되거나 법률·세무 자문을 위하여 필요한 경우는 예외로 한다.</p>`);
-    if (o.includes('상호 비방 금지')) body += A_('상호 비방 금지', `<p>갑과 을은 상대방의 명예나 신용을 훼손하는 일체의 언행을 하지 아니한다.</p>`);
-    lines(d.extra).forEach(x => { body += A_('기타', `<p>${esc(x)}</p>`); });
-    body += A_('효력', `<p>본 합의서는 갑과 을이 서명 또는 날인한 때부터 효력이 발생하며, 2부를 작성하여 각 1부씩 보관한다.</p>`);
-    const sig = r ? sigBlock(d, '갑 (회사)', '을 (근로자)') : `<p class="date">${D(d,'signDate')}</p><div class="sig">
-      <div><b>갑 (${T(d,'aRole')})</b>성명: ${T(d,'aName')} <span class="seal">(서명 또는 인)</span><br>생년월일: ${T(d,'aId')}<br>주소: ${T(d,'aAddr')}<br>연락처: ${T(d,'aTel')}</div>
-      <div><b>을 (${T(d,'bRole')})</b>성명: ${T(d,'bName')} <span class="seal">(서명 또는 인)</span><br>생년월일: ${T(d,'bId')}<br>주소: ${T(d,'bAddr')}<br>연락처: ${T(d,'bTel')}</div></div>`;
-    return `<h2>${title}</h2><p>${A}과(와) ${B}은(는) ${r ? '근로관계의 종료에 관하여' : '아래 사안에 관하여'} 다음과 같이 합의한다.</p>${body}${sig}`;
-  }
-};
-
-/* ---------- 경업금지약정서 ---------- */
-const NC = {
-  id: 'nc', name: '경업금지약정서',
-  groups: [
-    {t:'회사', company:1, f:COMPANY},
-    {t:'근로자', f:PERSON},
-    {t:'약정 내용', f:[
-      {k:'when', l:'체결 시점', type:'select', opts:[['join','입사 시'],['leave','퇴사 시']], def:'leave'},
-      {k:'pos', l:'직위·담당 업무'},
-      {k:'secret', l:'보호할 회사의 이익', type:'textarea', w:1, hint:'구체적으로. 예) 반도체 식각 공정 레시피, 주요 거래처 단가 정보'},
-      {k:'months', l:'제한 기간(퇴직 후, 개월)', type:'number', def:'12'},
-      {k:'region', l:'제한 지역', def:'대한민국'},
-      {k:'scope', l:'금지 업종·업무', type:'textarea', w:1, hint:'예) 회사와 경쟁 관계에 있는 OO 장비 제조업체에서의 연구개발 업무'},
-      {k:'comp', l:'경업금지 대가(원)', type:'number', hint:'대가가 없으면 법원에서 무효가 되기 쉽습니다.'},
-      {k:'compWay', l:'대가 지급 방법', def:'퇴직 시 일시 지급'},
-      {k:'opts', l:'포함할 조항', type:'checks', w:1, opts:['고객 유인 금지','임직원 유인 금지','이직 시 통지 의무','위약 시 대가 반환'], def:() => ['고객 유인 금지','임직원 유인 금지','이직 시 통지 의무','위약 시 대가 반환']},
-      {k:'penalty', l:'위반 시 손해배상', type:'select', opts:[['actual','실제 손해 배상'],['fixed','손해배상액 예정(정액)']], def:'actual'},
-      {k:'penAmt', l:'예정 금액(원)', type:'number', show:d => d.penalty === 'fixed'},
-      ...SIGN
-    ]}
-  ],
-  sample: {coName:'주식회사 한빛소프트웨어', coCeo:'김대표', coNo:'123-45-67890', coAddr:'서울특별시 강남구 테헤란로 100, 7층', emName:'최연구', emBirth:'1990-11-20', emAddr:'서울특별시 송파구 올림픽로 300', emTel:'010-2222-3333', when:'leave', pos:'추천 알고리즘 개발팀장', secret:'회사가 개발한 상품 추천 알고리즘의 모델 구조, 학습 데이터 가공 방법 및 주요 고객사 계약 조건', months:'12', region:'대한민국', scope:'회사와 경쟁 관계에 있는 전자상거래 추천 솔루션 사업자에서의 추천 알고리즘 개발 및 기획 업무', comp:'15000000', compWay:'퇴직일로부터 14일 이내 일시 지급'},
-  checks(d) {
-    const c = []; const m = num(d.months);
-    c.push(['', '법원은 보호할 이익, 근로자의 지위, 기간·지역·업종, 대가, 퇴직 경위를 종합해 유효성을 판단합니다(대법원 2009다82244).']);
-    if (m > 24) c.push(['w', `제한 기간 ${m}개월 — 2년을 넘으면 대부분 무효 또는 단축됩니다. 1년 안팎이 안전합니다.`]);
-    else if (m > 12) c.push(['', `제한 기간 ${m}개월 — 1년을 넘으면 법원이 줄여서 인정하는 경우가 많습니다.`]);
-    if (!num(d.comp)) c.push(['w', '대가가 없습니다. 대가 없는 경업금지는 직업 선택의 자유 침해로 무효가 될 가능성이 큽니다.']);
-    if (!val(d,'secret')) c.push(['w', '보호할 회사의 이익을 구체적으로 적으세요. 일반적인 업무 지식은 보호 대상이 아닙니다.']);
-    if (/전\s*세계|전세계|글로벌/.test(d.region || '')) c.push(['w', '지역 제한이 지나치게 넓습니다.']);
-    if (d.penalty === 'fixed') c.push(['w', '근로계약에 따른 위약금·손해배상액 예정은 근로기준법 제20조 위반 소지가 있습니다. "실제 손해 배상"을 권장합니다.']);
-    return c;
-  },
-  render(d) {
-    const o = d.opts || []; let n = 0; const A_ = (t, b) => art(++n, t, b);
-    let b = '';
-    b += A_('목적', `<p>본 약정은 근로자가 ${d.when === 'join' ? '재직 중 및 ' : ''}퇴직 후 일정 기간 회사와 경쟁 관계에 있는 업무에 종사하는 것을 제한함으로써 회사의 정당한 영업상 이익을 보호하고, 그 대가를 정함을 목적으로 한다.</p>`);
-    b += A_('보호 대상', `<p>본 약정으로 보호하고자 하는 회사의 이익은 근로자가 ${T(d,'pos')}(으)로 근무하며 알게 된 다음 사항으로 한다.</p><p>${val(d,'secret') ? esc(d.secret).replace(/\n/g, '<br>') : BL}</p>`);
-    b += A_('경업금지', ol([
-      `근로자는 퇴직일로부터 ${T(d,'months')}개월 동안 ${T(d,'region')} 내에서 다음 업무에 종사하거나, 이를 목적으로 하는 사업을 직접 경영하거나, 그러한 사업체에 취업·자문·투자하지 아니한다.<br>${val(d,'scope') ? esc(d.scope).replace(/\n/g, '<br>') : BL}`,
-      '전항의 제한은 근로자가 종전에 보유한 일반적인 지식·경험·기술을 활용하는 업무에는 적용되지 아니한다.'
-    ]));
-    if (o.includes('고객 유인 금지') || o.includes('임직원 유인 금지')) b += A_('유인 금지', ol([
-      o.includes('고객 유인 금지') ? '근로자는 제3조의 기간 동안 재직 중 담당하였던 회사의 고객에게 회사와의 거래를 중단하거나 경쟁 업체와 거래하도록 권유하지 아니한다.' : '',
-      o.includes('임직원 유인 금지') ? '근로자는 제3조의 기간 동안 회사의 임직원에게 퇴사 또는 경쟁 업체로의 이직을 권유하지 아니한다.' : ''
-    ]));
-    b += A_('대가의 지급', `<p>회사는 근로자의 경업금지 의무에 대한 대가로 ${M(d,'comp')}을 ${T(d,'compWay')}한다.</p>`);
-    if (o.includes('이직 시 통지 의무')) b += A_('통지 의무', `<p>근로자는 제3조의 기간 중 새로운 직장에 취업하는 경우 취업처와 담당 업무를 회사에 서면으로 통지한다.</p>`);
-    b += A_('위반 시 책임', ol([
-      d.penalty === 'fixed' ? `근로자가 본 약정을 위반한 경우 회사에 ${M(d,'penAmt')}을 손해배상으로 지급한다.` : '근로자가 본 약정을 위반하여 회사에 손해를 입힌 경우 그 손해를 배상한다.',
-      o.includes('위약 시 대가 반환') ? '근로자가 본 약정을 위반한 경우 제5조에 따라 지급받은 대가를 회사에 반환한다.' : '',
-      '회사는 근로자의 위반 행위에 대하여 법원에 금지 청구 등 필요한 조치를 취할 수 있다.'
-    ]));
-    b += A_('약정의 효력', ol([
-      '회사가 정당한 이유 없이 근로자를 해고한 경우 또는 제5조의 대가를 지급하지 아니한 경우 근로자는 본 약정에 구속되지 아니한다.',
-      '본 약정 중 일부 조항이 무효로 판단되더라도 나머지 조항의 효력에는 영향이 없다.'
-    ]));
-    return `<h2>경업금지약정서</h2><p>${T(d,'coName')}(이하 "회사"라 한다)과(와) ${T(d,'emName')}(이하 "근로자"라 한다)은(는) 다음과 같이 경업금지 약정을 체결한다.</p>${b}${sigBlock(d, '회사', '근로자')}`;
-  }
-};
-
-/* ---------- 비밀유지서약서 ---------- */
-const NDA = {
-  id: 'nda', name: '비밀유지서약서',
-  groups: [
-    {t:'회사', company:1, f:COMPANY},
-    {t:'서약자', f:PERSON},
-    {t:'서약 내용', f:[
-      {k:'when', l:'서약 시점', type:'select', opts:[['join','입사 시'],['leave','퇴사 시'],['project','프로젝트 참여 시']], def:'join'},
-      {k:'pos', l:'소속·직위'},
-      {k:'info', l:'비밀정보의 범위', type:'textarea', w:1, def:'회사의 기술정보(설계, 소스코드, 공정, 연구 자료), 영업정보(고객 명단, 거래 조건, 가격 정책, 사업 계획), 인사·재무 정보 및 회사가 비밀로 표시하거나 관리하는 일체의 정보'},
-      {k:'years', l:'퇴직 후 유지 기간(년)', type:'number', def:'3', hint:'영업비밀 자체는 비밀성이 유지되는 동안 보호됩니다.'},
-      {k:'opts', l:'포함할 조항', type:'checks', w:1, opts:['자료 반환·파기','직무발명 귀속','제3자 비밀 반입 금지'], def:() => ['자료 반환·파기','제3자 비밀 반입 금지']},
-      ...SIGN
-    ]}
-  ],
-  sample: {coName:'주식회사 한빛소프트웨어', coCeo:'김대표', coNo:'123-45-67890', coAddr:'서울특별시 강남구 테헤란로 100, 7층', emName:'정신입', emBirth:'1999-05-05', emAddr:'인천광역시 연수구 컨벤시아대로 50', emTel:'010-4444-5555', when:'join', pos:'개발팀 사원'},
+  sample: {type:'end', coName:'바른숲필라테스', coCeo:'오세린', coAddr:'경기도 성남시 분당구 정자일로 95, 2층', emName:'김도윤', emBirth:'1998-04-12', endDate:'2027-01-31', lastDay:'2027-01-31', wageLabel:'2027년 1월 귀속 임금', wageAmt:'1850000', wageDay:'2027-02-10', amount:'1000000'},
   checks(d) {
     const c = [];
-    c.push(['', '영업비밀로 보호받으려면 회사가 실제로 비밀 표시·접근 제한 등 관리를 하고 있어야 합니다(부정경쟁방지법 제2조 제2호).']);
-    if (num(d.years) > 5) c.push(['w', '유지 기간이 지나치게 길면 법원이 줄여서 인정할 수 있습니다.']);
-    if (val(d,'info').length < 20) c.push(['w', '비밀정보의 범위를 구체적으로 적으세요.']);
+    if (!num(d.amount)) c.push(['w', '합의금(위로금)을 입력하세요.']);
+    if (d.type === 'end') {
+      if (d.notDismiss) c.push(['', '"해고·권고사직 아님"은 사실과 같아야 합니다. 실제로 회사가 그만두게 한 경우 이 문장은 효력이 없고, 고용보험 상실 사유도 사실대로 신고해야 합니다.']);
+      if (d.noSue) c.push(['', '퇴직 후 합의로 남은 임금·퇴직금 청구를 정리하는 것은 가능하지만, 미지급 퇴직금이 큰데 소액으로 정리하면 착오·불공정을 이유로 다툼이 생길 수 있습니다. 법정 금품은 먼저 계산해 두세요.']);
+      if (d.endDate && d.wageDay && days(d.endDate, d.wageDay) > 14) c.push(['w', '임금 지급일이 퇴직 후 14일을 넘습니다. 합의서에 지급기일 연장 합의를 명시하세요(제36조).']);
+    }
+    if (d.type === 'settle') c.push(['', '프리랜서였다가 근로자성 다툼이 있는 경우에 쓰는 화해 합의서입니다. 합의금이 법정 퇴직금 등보다 현저히 적으면 효력 다툼이 생길 수 있습니다.']);
+    if (d.type === 'retire') c.push(['', '권고사직은 고용보험 상실 사유를 "회사 권유"로 신고하면 근로자가 실업급여를 받을 수 있습니다. 고용지원금을 받는 중이면 감원 방지 요건을 확인하세요.']);
+    if (d.noPunish) c.push(['', '처벌불원은 반의사불벌죄(폭행·과실치상 등)에서만 처벌을 막습니다.']);
     return c;
   },
   render(d) {
-    const o = d.opts || []; let n = 0; const A_ = (t, b) => art(++n, t, b);
-    const ctx = {join:'입사함에 있어', leave:'퇴사함에 있어', project:'프로젝트에 참여함에 있어'}[d.when] || '입사함에 있어';
-    let b = '';
-    b += A_('비밀정보', `<p>본 서약서에서 "비밀정보"란 다음을 말한다.</p><p>${val(d,'info') ? esc(d.info).replace(/\n/g, '<br>') : BL}</p><p>다만 공지된 정보, 본인이 적법하게 이미 알고 있던 정보, 법령에 따라 공개가 요구되는 정보는 제외한다.</p>`);
-    b += A_('비밀유지 의무', ol([
-      '본인은 재직 중은 물론 퇴직 후에도 비밀정보를 회사의 사전 서면 승인 없이 제3자에게 누설하거나 공개하지 아니한다.',
-      '본인은 비밀정보를 회사의 업무 수행 목적 외로 사용하지 아니한다.',
-      `퇴직 후 비밀유지 의무는 퇴직일로부터 ${T(d,'years')}년간 유지된다. 다만 「부정경쟁방지 및 영업비밀보호에 관한 법률」상 영업비밀에 해당하는 정보는 그 비밀성이 유지되는 동안 보호된다.`
-    ]));
-    if (o.includes('자료 반환·파기')) b += A_('자료의 반환', `<p>본인은 퇴직 시 또는 회사의 요청이 있는 때에는 비밀정보가 담긴 문서·파일·저장매체 등 일체의 자료를 회사에 반환하거나 회사의 지시에 따라 파기하며, 사본을 보유하지 아니한다.</p>`);
-    if (o.includes('직무발명 귀속')) b += A_('직무발명', `<p>본인이 재직 중 직무와 관련하여 완성한 발명·저작물 등에 관한 권리는 「발명진흥법」 및 회사 규정에 따라 회사에 승계되며, 회사는 법령에 따른 정당한 보상을 한다.</p>`);
-    if (o.includes('제3자 비밀 반입 금지')) b += A_('제3자 비밀 반입 금지', `<p>본인은 전 직장 등 제3자의 영업비밀을 회사에 반입하거나 업무에 사용하지 아니한다.</p>`);
-    b += A_('위반 시 책임', `<p>본인이 본 서약을 위반한 경우 「부정경쟁방지 및 영업비밀보호에 관한 법률」 등 관계 법령에 따른 민사·형사상 책임을 지며, 회사에 끼친 손해를 배상한다.</p>`);
-    return `<h2>비밀유지서약서</h2><p>본인 ${T(d,'emName')}은(는) ${T(d,'coName')}(이하 "회사"라 한다)에 ${T(d,'pos')}(으)로 ${ctx} 다음 사항을 성실히 준수할 것을 서약한다.</p>${b}
-<p class="date">${D(d,'signDate')}</p>
-<div class="sig"><div><b>서약자</b>성명: ${T(d,'emName')} <span class="seal">(서명 또는 인)</span><br>생년월일: ${fmtDate(val(d,'emBirth')) || BL}<br>주소: ${T(d,'emAddr')}<br>연락처: ${T(d,'emTel')}</div>
-<div><b>${T(d,'coName')} 대표이사 귀하</b>대표자: ${T(d,'coCeo')}<br>주소: ${T(d,'coAddr')}</div></div>`;
+    const t = d.type;
+    if (t === 'damage') {
+      const [payer, payee] = d.payer === 'b' ? ['을', '갑'] : ['갑', '을'];
+      return `<h2>손 해 배 상 합 의 서</h2>${partyTable(d, [['갑', [['성명', 'aName'], ['생년월일', 'aBirth'], ['주소', 'aAddr'], ['지위', 'aRole']]], ['을', [['성명', 'bName'], ['생년월일', 'bBirth'], ['주소', 'bAddr'], ['지위', 'bRole']]]])}
+<p>${P(d,'aName','와','과')}(이하 갑이라 한다) ${T(d,'bName')}(이하 을이라 한다)은(는) 아래 사안에 관하여 다음과 같이 합의한다.</p>
+${arts([
+  {t:'합의의 대상', p:[`${val(d,'event') ? esc(d.event).replace(/\n/g, '<br>') : BL}<br>(이하 위 사안을 "본건"이라 한다.)`]},
+  {t:'합의금의 지급', p:[`${payer}은(는) ${payee}에게 본건에 관한 합의금으로 ${M(d,'amount')}을 ${D(d,'payDate')}까지 지급한다.`, `합의금은 ${payee} 명의의 계좌(${T(d,'account')})로 입금하는 방법으로 지급한다.`, `${payer}이(가) 위 기한까지 합의금을 지급하지 아니한 경우 ${payee}은(는) 본 합의를 해제할 수 있다.`]},
+  d.noPunish && {t:'처벌불원', p:['을은 본건과 관련하여 갑에 대한 형사처벌을 원하지 아니하며, 수사기관 및 법원에 처벌불원 의사를 표시한다. 다만 갑이 합의금을 지급하지 아니하는 경우에는 그러하지 아니하다.']},
+  d.noSue && {t:'부제소', p:['갑과 을은 본건과 관련하여 본 합의서에서 정한 것 외에 향후 민사·형사·행정상 일체의 이의를 제기하거나 추가로 청구하지 아니한다.']},
+  d.secret && {t:'비밀유지', p:['갑과 을은 본 합의의 존재 및 내용을 제3자에게 누설하지 아니하며, 상대방의 명예를 훼손하는 언행을 하지 아니한다.']},
+  lines(d.extra).length && {t:'기타', p: lines(d.extra).map(esc)},
+  {t:'효력', p:['본 합의서는 2부를 작성하여 갑과 을이 서명·날인한 후 각 1부씩 보관한다.']}
+])}${signBlock(d, '상기 당사자는 본 합의서의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인합니다.', {A:`<b>갑 (${C(d,'aRole')})</b><p><span>성명</span><span>${C(d,'aName')}</span><span>(인)</span></p>`, B:`<b>을 (${C(d,'bRole')})</b><p><span>성명</span><span>${C(d,'bName')}</span><span>(인)</span></p>`})}${firmLine(d, '합의서')}`;
+    }
+    const tbl = partyTable(d, [['회사', CO_ROWS], ['직원', [['성명', 'emName'], ['생년월일', () => DC(d, 'emBirth')], ['주소', 'emAddr'], ['연락처', 'emTel']]]]);
+    const sign = signBlock(d, '상기 본인은 본 합의서의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인하며,<br>본 합의서의 내용에 대하여 어떠한 이의도 없음을 확인합니다.', {A:`<b>회사</b><p><span>상호</span><span>${C(d,'coName')}</span><span></span></p><p><span>대표자</span><span>${C(d,'coCeo')}</span><span>(인)</span></p>`, B:`<b>직원</b><p><span>성명</span><span>${C(d,'emName')}</span><span>(인)</span></p>`});
+    const head = what => `<p>본 합의서(이하 "합의서")는 ${fmtDate(val(d,'signDate')) || '20&emsp;년&emsp;월&emsp;일'}(이하 "효력발생일") ${P(d,'coName','와','과')}(이하 "회사") ${T(d,'emName')}(이하 "직원") 사이에서 ${what} 체결되었다.</p>`;
+    const secretArt = d.secret && {t:'비밀유지 및 명예 보호', p:[
+      '직원은 본 합의의 체결 경위, 내용 및 합의금 액수를 제3자(회사의 다른 근로자를 포함한다)에게 누설하지 아니한다. 다만 법령·법원·행정기관의 요구에 따르는 경우와 법률·세무 대리인에게 자문을 구하는 경우는 예외로 한다.',
+      '직원은 재직 중 업무상 알게 된 회사의 영업·운영 정보와 고객 및 동료의 개인정보를 회사의 서면 동의 없이 이용하거나 제3자에게 제공·누설하지 아니한다.',
+      '직원은 방법 여하를 불문하고 회사 및 회사의 임원·직원의 명예나 평판을 훼손하는 허위 사실 또는 비방성 언동을 하지 아니한다.'
+    ]};
+    const noSueArt = d.noSue && {t:'부제소', p:[
+      '직원은 근로계약, 근로관계 종료 및 본 합의와 관련하여 회사 및 회사의 임원·직원을 상대로 노동위원회 구제신청, 고용노동관서 진정·고소·고발, 민사소송 등 일체의 법적 절차를 제기하지 아니한다.',
+      '직원이 본 합의 이전에 제1항의 절차를 제기한 경우, 효력발생일로부터 7일 이내에 이를 취하한다.'
+    ], note:'퇴직 후 체결하는 부제소 합의는 유효하지만, 법정 금품(임금·퇴직금 등)을 먼저 정확히 계산해 지급하는 것이 다툼을 줄입니다.'};
+    const extra = lines(d.extra).length && {t:'기타', p: lines(d.extra).map(esc)};
+    if (t === 'end') return `<h2>고 용 계 약 종 료 합 의 서</h2>${tbl}${head('')}
+${arts([
+  {t:'고용관계의 종료', p:[
+    `직원과 회사는 아래 일자 및 아래 사유로 회사와 직원의 고용관계가 종료되는 것에 상호 합의한다.<br>&emsp;* 고용종료일: ${D(d,'endDate')} (마지막 근로일: ${D(d,'lastDay')})<br>&emsp;* 고용종료 사유: ${T(d,'reason')}`,
+    d.notDismiss && '본 근로관계 종료는 계약기간 만료 및 상호 합의에 따른 것으로, 해고나 권고사직에 해당하지 않음을 확인한다.'
+  ], note: d.notDismiss ? '실제 경위와 다르면 이 문장은 효력이 없으며, 고용보험 상실 사유도 사실대로 신고해야 합니다.' : ''},
+  {t:'금품의 지급 및 정산', p:[
+    `회사는 직원의 ${T(d,'wageLabel')} ${W(d,'wageAmt')}원(세전)을 본 조 제2항의 합의금과 별도로 ${D(d,'wageDay')}에 지급한다.`,
+    `회사는 근로관계 종료와 관련한 원만한 해결을 위하여 직원에게 합의금 ${W(d,'amount')}원(세전)을 지급한다. 합의금은 관계 법령에 따른 제세공과금을 원천징수한 후, 효력발생일로부터 ${T(d,'payWithin')}일 이내에 직원 명의의 급여 계좌${val(d,'account') ? `(${C(d,'account')})` : ''}로 지급한다.`,
+    '직원은 제1항 및 제2항의 금품을 수령함으로써, 근로계약 및 근로관계 종료와 관련하여 회사로부터 지급받아야 할 임금, 각종 수당, 연차휴가수당, 퇴직금, 해고예고수당, 손해배상금 등 명칭 여하를 불문한 일체의 금품이 모두 정산되었으며, 회사에 대하여 더 이상의 채권이 없음을 확인한다.'
+  ]},
+  noSueArt, secretArt,
+  {t:'물품 반환', p:[`직원은 회사 소유의 물품(유니폼, 출입카드, 열쇠 등) 및 업무 관련 자료를 보유하고 있는 경우, 효력발생일로부터 ${T(d,'returnDays')}일 이내에 회사에 반환한다.`]},
+  d.refund && {t:'위반의 효과', p:[`직원이 ${d.noSue ? '부제소' : ''}${d.noSue && d.secret ? ' 또는 ' : ''}${d.secret ? '비밀유지' : ''} 조항을 위반한 경우, 직원은 제2조 제2항에 따라 지급받은 합의금 전액을 회사에 반환하며, 그 외 위반으로 인하여 회사에 발생한 손해를 배상한다.`]},
+  extra,
+  {t:'효력', p:['본 합의서는 효력발생일부터 효력이 발생한다.', '본 합의서는 2부를 작성하여 회사와 직원이 서명·날인한 후 각 1부씩 보관한다.']}
+])}${sign}${firmLine(d, '합의서')}`;
+    if (t === 'settle') return `<h2>합 의 서</h2>${tbl}
+<p>${P(d,'coName','와','과')}(이하 "회사") ${T(d,'emName')}(이하 "직원")은(는), ${D(d,'prevEnd')}자로 종료된 회사와 직원 사이의 종전 계약 관계와 관련하여 발생하였거나 향후 발생할 수 있는 일체의 분쟁을 원만하고 종국적으로 해결하기 위하여 다음과 같이 합의한다.</p>
+${arts([
+  {t:'합의의 목적 및 대상', p:[`본 합의의 대상이 되는 "종전 계약 관계"란, 그 계약의 명칭·형식·처우 방식을 불문하고 ${D(d,'prevStart')}부터 ${D(d,'prevEnd')}까지의 기간 동안 회사와 직원 사이에 존재하였던 계약 관계 전부를 말한다.`, '회사와 직원은 종전 계약 관계와 관련하여 상호 간에 인식의 차이가 있음을 확인하고, 이를 분쟁으로 확대하지 아니하고 원만히 해결하여 종국적으로 종결하기 위하여 본 합의에 이른다.']},
+  {t:'종전 계약 관계의 종료 확인', p:[`회사와 직원은 종전 계약 관계가 ${D(d,'prevEnd')}자로 기간 만료에 의하여 이미 종료되었음을 상호 확인한다.`, '회사와 직원은 본 합의가 제1항에 따라 종전 계약 관계가 종료된 이후에 체결되는 것임을 상호 확인한다.']},
+  {t:'합의금의 지급', p:[`회사는 직원에게 종전 계약 관계에 관한 분쟁을 원만히 해결하기 위한 일체의 위로금 및 합의금으로 ${M(d,'amount')}을 지급한다.`, '제1항의 금액은 종전 계약 관계에서 직원에게 지급되어야 할 특정 명목의 금품을 산정한 것이 아니라, 회사와 직원이 상호 양보하여 분쟁을 종국적으로 종결하기 위하여 정한 화해 금액이다.', '제1항의 금액은 제세공과금을 포함한 총액으로 하며, 관계 법령상 원천징수의무가 있는 경우 회사는 이를 공제한 후 지급한다.', `회사는 제1항의 금액을 ${D(d,'payDate')}까지 직원이 지정한 계좌(${T(d,'account')})로 입금하는 방법으로 지급한다.`]},
+  {t:'정산의 범위 및 채권·채무의 종결', p:['제3조의 합의금은 종전 계약 관계의 존속 기간 전부를 대상으로 하며, 그 기간 중 발생하였거나 발생할 수 있는 명목 여하를 불문한 일체의 금전적 청구권을 모두 포함한다.', '직원은 제3조의 합의금을 수령함과 동시에, 종전 계약 관계와 관련하여 직원이 회사에 대하여 가지는 일체의 채권이 모두 소멸하였고 더 이상 어떠한 채권·채무도 남아 있지 아니함을 확인한다.', '회사와 직원은 본 합의의 체결 및 합의금의 지급이 종전 계약 관계의 법적 성질에 관한 어느 일방의 주장을 인정하거나 확정하는 것이 아님을 확인한다.']},
+  d.noSue && {t:'부제소 및 이의 제기 금지', p:['직원은 종전 계약 관계와 관련하여 회사 및 회사의 대표자·임직원을 상대로 민사·형사상의 소송, 고소·고발, 행정기관에 대한 진정·청구·신고, 노동위원회에 대한 구제신청 등 일체의 행정적·사법적 이의를 제기하지 아니한다.', '직원은 종전 계약 관계와 관련하여 회사에 대한 어떠한 조사·감독·확인 절차도 요구하거나 유도하지 아니한다.']},
+  d.secret && {t:'비밀유지', p:[{h:'회사와 직원은 본 합의에 이르게 된 배경, 합의의 조건, 합의 금액, 지급 시기 등 본 합의서와 관련된 일체의 사실에 대하여 비밀을 유지한다. 다만 다음 각 호의 경우에는 그러하지 아니하다.', items:['법령, 법원, 수사기관 또는 행정기관의 요구·명령에 따라 제출하거나 진술하는 경우', '변호사·공인노무사·세무사 등 법률 또는 세무 대리인에게 자문을 구하는 경우', '배우자 및 직계존비속에게 고지하는 경우']}, '회사와 직원은 본 건과 관련하여 상대방의 명예를 훼손하거나 상대방에게 사회적·경제적 불이익을 줄 수 있는 일체의 행위를 하지 아니한다.']},
+  d.newContract && {t:'신규 계약과의 관계', p:['본 합의 이후 회사와 직원 사이에 체결되는 프리랜서 업무위촉 계약(이하 "신규 계약")은 종전 계약 관계와 단절된, 완전히 새로운 별개의 계약임을 상호 확인한다.', `신규 계약은 ${D(d,'newStart')} 이후의 위탁 관계에만 적용되며, 종전 계약 관계의 연장·갱신·승계가 아니다.`, '종전 계약 관계의 존속 기간은 신규 계약에 따른 계약 기간에 산입되지 아니한다.'], note:'신규 프리랜서 계약도 실제 운영이 근로자와 같으면 다시 근로자성 다툼이 생깁니다.'},
+  {t:'합의 위반의 효과', p:['회사와 직원은 본 합의의 각 조항을 성실히 이행하여야 하며, 이를 위반한 당사자는 상대방에게 그로 인하여 발생한 손해를 배상할 책임을 진다.', d.refund && '직원이 부제소 또는 비밀유지 조항을 위반한 경우, 회사는 이미 지급한 합의금 전액의 반환을 청구할 수 있다.']},
+  {t:'효력의 발생', p:['본 합의서는 회사와 직원의 서명 또는 기명날인으로 성립하며, 제3조에 따른 합의금의 지급이 완료된 때에 그 효력이 확정적으로 발생한다.', '회사가 제3조 제4항의 기한 내에 지급을 이행하지 아니한 경우, 직원은 별도의 최고 없이 본 합의를 해제할 수 있다.']},
+  extra,
+  {t:'기타', p:['본 합의서에 명시되지 아니한 사항은 상호 협의하여 정하거나 관계 법령에 따른다.', '본 합의와 관련하여 분쟁이 발생하는 경우 관할법원은 회사의 소재지를 관할하는 법원으로 한다.']}
+])}${sign}${firmLine(d, '합의서')}`;
+    // retire
+    return `<h2>권 고 사 직 합 의 서</h2>${tbl}${head('근로관계의 종료에 관하여 다음과 같이')}
+${arts([
+  {t:'근로관계의 종료', p:[`회사와 직원은 회사의 권고에 따라 직원이 이를 수락하는 방식으로 ${D(d,'endDate')}자로 근로관계를 종료하기로 합의한다(마지막 근로일: ${D(d,'lastDay')}).`]},
+  {t:'위로금의 지급', p:[`회사는 직원에게 퇴직 위로금으로 ${M(d,'amount')}을 ${D(d,'payDate')}까지 직원 명의의 계좌${val(d,'account') ? `(${C(d,'account')})` : ''}로 지급하며, 관계 법령에 따른 세금은 원천징수한다.`, '위로금은 퇴직금, 미지급 임금, 미사용 연차휴가수당 등 법령상 지급 의무가 있는 금품과는 별도로 지급하며, 해당 금품은 근로기준법 및 근로자퇴직급여 보장법에 따라 정산하여 지급한다.']},
+  {t:'고용보험 신고', p:['회사는 직원의 고용보험 피보험자격 상실 신고 시 상실 사유를 "회사의 권유에 의한 퇴사"로 사실대로 신고한다.']},
+  noSueArt, secretArt,
+  d.refund && {t:'위반의 효과', p:['직원이 부제소 또는 비밀유지 조항을 위반한 경우, 직원은 지급받은 위로금 전액을 회사에 반환한다.']},
+  extra,
+  {t:'효력', p:['본 합의서는 2부를 작성하여 회사와 직원이 서명·날인한 후 각 1부씩 보관한다.']}
+])}${sign}${firmLine(d, '합의서')}`;
   }
 };
 
-const TYPES = [EMP, AGR, NC, NDA];
+/* ================= 5. 퇴직위로금 지급확인서 ================= */
+const CONSOL = {
+  id: 'consol', name: '위로금 지급확인서',
+  groups: [
+    {t:'회사', company:1, f:COMPANY},
+    {t:'직원', f:[...PERSON_B, {k:'start', l:'근로계약 시작일', type:'date'}, {k:'end', l:'근로계약 종료일', type:'date'}, {k:'retireDate', l:'퇴직일', type:'date'}]},
+    {t:'위로금', f:[
+      {k:'endWhy', l:'종료 사유', type:'select', opts:[['expire','계약기간 만료'],['agree','상호 합의']], def:'expire'},
+      {k:'amount', l:'위로금(원, 세전)', type:'number'},
+      {k:'payDate', l:'지급일', type:'date'},
+      {k:'payWay', l:'지급 방법', type:'select', opts:[['','직원과 회사가 정한 방법'],['bank','계좌이체'],['cash','현금']], def:''},
+      {k:'prevDoc', l:'유지되는 기존 합의서(선택)', w:1, hint:'예) 2026년 8월 「근로관계 및 사회보험 처리에 관한 사실확인 및 합의서」'},
+      {k:'settle', l:'마지막 근무 임금 정산 조항', type:'bool', def:true, w:1},
+      {k:'setFrom', l:'정산 기간 시작', type:'date', show:d => d.settle}, {k:'setTo', l:'정산 기간 끝', type:'date', show:d => d.settle},
+      {k:'setPay', l:'정산 임금 지급일', type:'date', show:d => d.settle},
+      {k:'attach', l:'별첨: 퇴직 정산 명세서', type:'bool', def:true},
+      SIGNDATE, FIRM
+    ]}
+  ],
+  sample: {coName:'한솔수학교습소', coCeo:'문지호', coAddr:'서울특별시 노원구 동일로 1400, 5층', emName:'최윤재', emBirth:'2001-06-15', start:'2026-09-01', end:'2026-12-31', retireDate:'2026-12-31', amount:'400000', payDate:'2026-12-31', setFrom:'2026-12-01', setTo:'2026-12-31', setPay:'2027-01-10'},
+  checks(d) {
+    const c = [];
+    if (d.start && d.retireDate && days(d.start, d.retireDate) >= 365) c.push(['w', '1년 이상 근무(주 15시간 이상)했다면 법정 퇴직금 지급 의무가 따로 있습니다. 위로금으로 퇴직금을 대신할 수 없습니다.']);
+    else c.push(['', '근속 1년 미만이라 법정 퇴직금 대상이 아닌 경우에 쓰는 확인서입니다. 근속기간을 다시 확인하세요.']);
+    if (!num(d.amount)) c.push(['w', '위로금을 입력하세요.']);
+    return c;
+  },
+  render(d) {
+    const way = d.payWay === 'bank' ? '■ 계좌이체 □ 현금' : d.payWay === 'cash' ? '□ 계좌이체 ■ 현금' : '□ 계좌이체 □ 현금 중 직원과 회사가 정한 방법';
+    return `<h2 class="long">퇴직위로금 지급확인서</h2>
+<p style="text-align:center;margin-top:-10px;color:#555">퇴직에 즈음하여 지급하는 위로금의 지급 사실과 성격에 관한 확인서</p>
+${partyTable(d, [['직원', [['성명', 'emName'], ['생년월일', () => DC(d, 'emBirth')], ['근로계약기간', () => `${DC(d,'start')} ~ ${DC(d,'end')}`], ['퇴직일', () => DC(d, 'retireDate')]]]])}
+<p>본 확인서(이하 확인서)는 ${fmtDate(val(d,'signDate')) || '20&emsp;년&emsp;월&emsp;일'}(이하 효력발생일)에 ${T(d,'coName')}(이하 회사)과(와) ${T(d,'emName')}(이하 직원) 사이에서 직원의 퇴직에 즈음하여 회사가 지급하는 위로금에 관하여 다음과 같이 확인하기 위하여 작성되었다.</p>
+${arts([
+  {t:'목적', p:['본 확인서는 직원의 퇴직에 즈음하여 회사가 지급하는 위로금의 지급 사실과 그 성격을 확인함을 목적으로 한다.']},
+  {t:'근로관계의 종료', p:[`직원의 근로계약기간은 ${D(d,'start')}부터 ${D(d,'end')}까지이며, 직원과 회사는 근로관계가 ${d.endWhy === 'agree' ? '상호 합의로' : '계약기간 만료로'} ${D(d,'retireDate')}에 종료됨을 확인한다.`]},
+  {t:'위로금의 지급', p:[`회사는 직원에게 퇴직 위로금으로 ${num(d.amount) ? `금 ${won(num(d.amount))}원(금 ${kor(num(d.amount))} 원, 세전)` : `금 ${BL}원(세전)`}을 지급한다.`, `지급일은 ${D(d,'payDate')}로 하며, 지급 방법은 ${way}으로 한다.`, '지급액은 세전 금액이며, 회사는 관계 법령에 따라 세금을 원천징수한 후 지급한다.']},
+  {t:'위로금의 성격', p:['직원과 회사는 제3조의 위로금이 법정 퇴직금이 아니라, 회사가 직원의 그동안의 노고에 감사하는 뜻으로 지급하는 금액임을 확인한다.']},
+  {t:'퇴직금 명목의 요구 없음', p:['직원은 제3조의 위로금이 퇴직금이 아님을 이해하고 수령하며, 위로금과 관련하여 퇴직금 명목으로 별도의 금원을 요구하지 않는다.'], note:'법정 퇴직금 대상(1년 이상·주 15시간 이상)이라면 이 조항으로 퇴직금 청구를 막을 수 없습니다.'},
+  val(d,'prevDoc') && {t:'기존 합의서의 유지', p:[`직원과 회사가 작성한 ${C(d,'prevDoc')}의 내용과 효력은 본 확인서와 관계없이 그대로 유지된다.`]},
+  d.settle && {t:'임금의 정산', p:[`회사는 직원의 ${D(d,'setFrom')}부터 ${D(d,'setTo')}까지의 근무에 대한 임금을 실제 근무내역에 따라 정산하여 ${D(d,'setPay')}에 지급한다.`, d.attach && '직원은 별첨 「퇴직 정산 명세서」의 근무시간과 금액을 확인한다.']},
+  {t:'일반사항', p:['직원과 회사는 본 확인서의 내용을 충분히 확인한 후 자유로운 의사로 서명한다.', '본 확인서에 정하지 않은 사항은 관계 법령과 직원과 회사가 실제로 작성한 서면에 따른다.']}
+])}
+${signBlock(d, '상기 본인은 본 확인서의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인하며,<br>본 확인서의 내용에 대하여 어떠한 이의도 없음을 확인합니다.', {A:`<b>회사</b><p><span>상호</span><span>${C(d,'coName')}</span><span></span></p><p><span>대표</span><span>${C(d,'coCeo')}</span><span>(인)</span></p>`, B:`<b>직원</b><p><span>성명</span><span>${C(d,'emName')}</span><span>(서명 또는 인)</span></p>`})}
+<p class="foot">${d.attach ? '별첨 : 퇴직 정산 명세서 1부<br>' : ''}본 확인서는 2부를 작성하여 회사와 직원이 각각 서명 또는 날인하고 각 1부씩 보관한다.</p>${firmLine(d, '확인서')}`;
+  }
+};
 
-/* ---------- state ---------- */
+/* ================= 6. 미사용 연차수당 포기 확인서 ================= */
+const LEAVE = {
+  id: 'leave', name: '연차수당 포기확인서',
+  groups: [
+    {t:'갑 (사업장)', company:1, f:COMPANY},
+    {t:'을 (근로자)', f:[...PERSON_B, {k:'dept', l:'소속'}, {k:'pos', l:'직위 및 직책'}, {k:'start', l:'입사일', type:'date'}, {k:'unused', l:'미사용 연차(일)', type:'number'}, {k:'lastDay', l:'마지막 근로일', type:'date'}, {k:'retireDate', l:'퇴직일', type:'date'}, {k:'emAddr', l:'주소', w:1}, {k:'emTel', l:'연락처'}]},
+    {t:'확인 내용', f:[
+      {k:'text', l:'확인 문구', type:'textarea', w:1, def:'재직 중 발생한 연차휴가 미사용 수당 일체를 자발적으로 포기하며, 향후 이와 관련하여 어떠한 민·형사상 이의도 제기하지 않는다.'},
+      SIGNDATE, FIRM
+    ]}
+  ],
+  sample: {coName:'맑은하늘내과의원', coCeo:'서지안', coAddr:'강원특별자치도 춘천시 중앙로 50, 3층', emName:'박소율', emBirth:'1996-02-03', dept:'맑은하늘내과의원', pos:'간호조무사', start:'2024-09-02', unused:'4', lastDay:'2026-12-30', retireDate:'2026-12-31'},
+  checks(d) {
+    const c = [['w', '연차수당 청구권은 재직 중에 미리 포기시키면 무효입니다. 퇴직으로 수당이 확정된 뒤 근로자가 자발적으로 포기하는 경우에만 효력이 있고, 강요·회유가 있으면 다툼이 됩니다.']];
+    if (d.signDate && d.lastDay && d.signDate < d.lastDay) c.push(['w', '작성일이 마지막 근로일보다 빠릅니다. 퇴직 시점 이후에 받으세요.']);
+    c.push(['', '연차 사용촉진(제61조)을 적법하게 했다면 수당 지급 의무가 없어 이 확인서가 필요 없습니다.']);
+    return c;
+  },
+  render(d) {
+    return `<h2 class="long">미사용 연차수당 포기 확인서</h2>
+${partyTable(d, [['갑', CO_ROWS], ['을', [['성명', 'emName'], ['생년월일', () => DC(d,'emBirth')], ['소속', 'dept'], ['직위 및 직책', 'pos'], ['입사일', () => DC(d,'start')], ['미사용 연차', () => num(d.unused) ? `${num(d.unused)} 일` : '&emsp;&emsp;일'], ['마지막 근로일', () => DC(d,'lastDay')], ['퇴직일', () => DC(d,'retireDate')], ['주소', 'emAddr'], ['연락처', 'emTel']]]])}
+<h3 style="text-align:center">확인 내용</h3>
+<div class="box">${esc(val(d,'text')).replace(/\n/g, '<br>')}</div>
+<p class="sl">확인자: ${val(d,'emName') ? C(d,'emName') : BL} (인)</p>
+${note('퇴직으로 수당이 확정된 뒤 본인이 자발적으로 포기하는 경우에만 효력이 있습니다. 재직 중 미리 받거나 서명을 강요하면 무효입니다.', true)}
+${signBlock(d, '', {A:`<b>갑</b><p><span>상호</span><span>${C(d,'coName')}</span><span></span></p><p><span>대표자</span><span>${C(d,'coCeo')}</span><span>(인)</span></p>`, B:`<b>을</b><p><span>성명</span><span>${C(d,'emName')}</span><span>(인)</span></p>`})}${firmLine(d, '확인서')}`;
+  }
+};
+
+/* ================= 7. 본채용 거부 통지서 ================= */
+const REJECT = {
+  id: 'reject', name: '본채용 거부 통지서',
+  groups: [
+    {t:'회사', company:1, f:COMPANY},
+    {t:'근로자', f:[...PERSON_B, {k:'pos', l:'소속·직위', def:'(수습)'}, {k:'start', l:'입사일', type:'date'}, {k:'probFrom', l:'수습 시작', type:'date'}, {k:'probTo', l:'수습 종료', type:'date'}, {k:'probM', l:'수습 개월', type:'number', def:'3'}]},
+    {t:'통지 내용', f:[
+      {k:'article', l:'근거 조항', def:'근로계약서 제3조(수습 및 시용)', w:1},
+      {k:'evalWhat', l:'평가 항목', def:'근태, 업무능력, 교육태도 및 업무 적격성', w:1},
+      {k:'reasons', l:'근로관계 종료 사유(한 줄에 하나, "제목 : 내용")', type:'textarea', w:1, hint:'날짜·횟수·면담 내용 등 구체적 사실을 적으세요.'},
+      {k:'evalBy', l:'평가자', def:'대표자'}, {k:'score', l:'평가 점수', type:'number'}, {k:'cut', l:'채용 기준 점수', type:'number', def:'65'},
+      {k:'evalDate', l:'평가일', type:'date'},
+      {k:'endDate', l:'근로관계 종료일', type:'date'}, {k:'lastDay', l:'마지막 근로일', type:'date'},
+      {k:'payExt', l:'퇴사월 임금지급일 지급(동의 체크란)', type:'bool', def:true, w:1},
+      {k:'payExtArt', l:'금품청산 근거 조항', def:'근로계약서 금품청산연장합의 조항', w:1, show:d => d.payExt},
+      {k:'payExtDate', l:'지급 예정일', type:'date', show:d => d.payExt},
+      {k:'items', l:'반납 물품', def:'출입카드, 열쇠, 업무용 기기 등', w:1},
+      SIGNDATE
+    ]}
+  ],
+  sample: {coName:'다온영어학원', coCeo:'강지후', coAddr:'서울특별시 송파구 올림픽로 240, 2층', emName:'송하린', emBirth:'1991-03-08', pos:'강사(수습)', start:'2026-09-01', probFrom:'2026-09-01', probTo:'2026-11-30', reasons:'학생·학부모 민원의 반복 : 2026. 9. 15.부터 2026. 10. 30.까지 수업 운영과 관련한 민원이 8회 접수되었다(보강 영상 지연, 상담 시 부적절한 응대 등).\n개선 요청에도 반복된 업무 미이행 : 2026. 10. 5. 및 2026. 10. 22. 면담을 통해 개선을 요청하였으나 업무일지 미제출(3회), 숙제 미부과 등이 계속되었다.', score:'52', evalDate:'2026-11-20', endDate:'2026-11-28', lastDay:'2026-11-27', payExtDate:'2026-12-10', signDate:'2026-11-21'},
+  checks(d) {
+    const c = [];
+    if (d.probTo && d.endDate && d.endDate > d.probTo) c.push(['w', '종료일이 수습기간 이후입니다. 수습이 끝나면 본채용된 것으로 보므로, 수습 종료 전에 통지·종료해야 합니다.']);
+    if (d.probTo && d.signDate && d.signDate > d.probTo) c.push(['w', '통지일이 수습 종료일보다 늦습니다.']);
+    if (lines(d.reasons).join('').length < 60) c.push(['w', '사유가 너무 짧습니다. "수습기간 만료"처럼 형식적인 사유만 적으면 효력이 없습니다. 날짜·횟수·면담 기록 등 구체적 사실을 적으세요.']);
+    if (num(d.score) && num(d.cut) && num(d.score) >= num(d.cut)) c.push(['w', '평가 점수가 채용 기준 이상입니다.']);
+    c.push(['', '본채용 거부는 해고와 같이 정당한 이유와 서면통지(근로기준법 제27조)가 필요합니다. 근거가 되는 평가서·경위서 사본을 보관하세요.']);
+    return c;
+  },
+  render(d) {
+    const rs = lines(d.reasons).map((x, i) => { const [a, ...b] = x.split(/\s*[:：]\s*/); return `<p class="it">${i + 1})&nbsp;${b.length ? `<b>${esc(a)}</b> : ${esc(b.join(' : '))}` : esc(x)}</p>`; }).join('');
+    const n = lines(d.reasons).length + 1;
+    return `<h2>본 채 용 거 부 통 지 서</h2>
+<p>${T(d,'coName')}(이하 "회사"라 한다)은(는) 수습기간 중에 있는 ${T(d,'emName')}(이하 "귀하"라 한다)에게 수습기간 평가 결과에 따른 근로관계 종료 사실과 그 사유를 근로기준법 제27조에 따라 다음과 같이 서면으로 통지한다.</p>
+${partyTable(d, [['회사', CO_ROWS], ['근로자', [['성명', 'emName'], ['생년월일', () => DC(d,'emBirth')], ['소속·직위', 'pos'], ['입사일', () => DC(d,'start')], ['수습기간', () => `${DC(d,'probFrom')} ~ ${DC(d,'probTo')}${num(d.probM) ? ` (${num(d.probM)}개월)` : ''}`]]]])}
+<h3 style="text-align:center">통지 내용</h3>
+<p>회사는 ${T(d,'article')}에 따른 수습기간 동안 귀하의 ${T(d,'evalWhat')}을 평가한 결과, 아래와 같이 귀하를 본채용하지 아니하기로 결정하였음을 통지한다.</p>
+<p class="pa">① 근로관계 종료 사유</p>${rs || `<p class="it">1)&nbsp;${BL}</p>`}
+<p class="it">${n})&nbsp;<b>수습기간 평가 결과</b> : ${D(d,'evalDate')} ${T(d,'evalBy')}이(가) 업무지식, 업무능력, 업무태도, 조직적응도를 평가(업무적격성평가서)한 결과, 귀하는 ${num(d.score) ? num(d.score) : BL}점으로 채용 기준(${num(d.cut) || BL}점 이상)에 미달하였다.</p>
+<p class="pa">② 근로관계 종료일 : ${D(d,'endDate')} (마지막 근로일 : ${D(d,'lastDay')})</p>
+<p class="pa">③ 회사는 근로관계 종료일까지의 임금 등 금품을 종료일부터 14일 이내에 귀하 명의의 급여 계좌로 지급한다.${d.payExt ? ` 다만, ${T(d,'payExtArt')} 및 귀하의 동의에 따라 ${D(d,'payExtDate')}(퇴사월 임금지급일)에 지급할 수 있다.` : ''}</p>
+<p class="pa">④ 귀하는 근로관계 종료일까지 회사 소유의 물품(${T(d,'items')})과 업무 자료를 회사에 반납한다.</p>
+${note('사유는 날짜·횟수·면담 등 구체적 사실로 적어야 합니다. 수습기간이 끝나기 전에 통지하고, 수령 확인 서명을 받아 두세요.', true)}
+<p style="text-align:center;margin-top:24px">위와 같이 통지합니다.</p>
+<p class="dt">${dateLine(d)}</p>
+<table class="c"><tr><th colspan="2">회사</th><th colspan="2">수령 확인</th></tr>
+<tr><th>상호</th><td>${C(d,'coName')}</td><th>수령일</th><td>&emsp;.&emsp;&emsp;.&emsp;&emsp;.</td></tr>
+<tr><th>대표자</th><td>${C(d,'coCeo')} (인)</td><th>수령인</th><td>${C(d,'emName')} (서명)</td></tr></table>
+${d.payExt ? `<p>□ 본인은 위 ③의 금품을 ${D(d,'payExtDate')}에 지급받는 데 동의합니다.&emsp;근로자 ${T(d,'emName')} (서명)</p>` : ''}`;
+  }
+};
+
+/* ================= 8. 수습평가서 ================= */
+const GRADES = [['탁월', 1], ['우수', .8], ['보통', .6], ['미흡', .4], ['불량', .2]];
+const IND4 = [
+  ['직무역량', 40, '담당 업무를 수행하는 데 필요한 지식과 능력을 갖추고, 업무를 정확하고 완성도 있게 처리한다.'],
+  ['근무태도', 30, '출퇴근·결근 등 근태가 양호하고, 업무 지시를 성실히 이행하며 맡은 일에 책임감을 가진다.'],
+  ['조직적응성', 15, '동료·상급자와 원활히 협업하고, 고객을 적절히 응대한다.'],
+  ['성장가능성', 15, '피드백을 받아들여 개선하려는 노력이 보이며, 업무 숙련도가 향상되고 있다.']
+];
+const score = d => IND4.reduce((s, [, w], i) => { const g = GRADES.find(x => x[0] === d['g' + i]); return s + (g ? w * g[1] : 0); }, 0);
+const EVAL = {
+  id: 'eval', name: '수습평가서',
+  groups: [
+    {t:'기본', f:[
+      {k:'coName', l:'사업장명', w:1},
+      {k:'emName', l:'성명'}, {k:'jobs', l:'직무 선택지(쉼표로 구분)', def:'강사, 조교, 행정, 차량'},
+      {k:'job', l:'해당 직무'},
+      {k:'start', l:'입사일', type:'date'},
+      {k:'probFrom', l:'수습 시작', type:'date'}, {k:'probTo', l:'수습 종료', type:'date'},
+      {k:'round', l:'평가 회차', type:'select', opts:[['1','1차(1개월)'],['2','2차(2개월)'],['f','최종']], def:'1'},
+      {k:'pFrom', l:'평가기간 시작', type:'date'}, {k:'pTo', l:'평가기간 끝', type:'date'}
+    ]},
+    {t:'평가', f: IND4.flatMap(([n, w], i) => [
+      {k:'g' + i, l:`${n} (${w}점)`, type:'select', opts:[['','선택'], ...GRADES.map(([g, f]) => [g, `${g} (${Math.round(w * f)}점)`])], def:''},
+      {k:'e' + i, l:`${n} 평가 근거(구체적 사실·일자)`, type:'textarea', w:1}
+    ]).concat([{k:'_score', type:'score'}, {k:'pass', l:'본채용 기준', type:'number', def:'70'}, {k:'extend', l:'연장 검토 기준', type:'number', def:'60'}])},
+    {t:'종합 의견 · 확인', f:[
+      {k:'good', l:'잘하고 있는 점', type:'textarea', w:1},
+      {k:'bad', l:'개선이 필요한 점', type:'textarea', w:1},
+      {k:'ask', l:'개선 요청 사항 및 기한(1·2차)', type:'textarea', w:1},
+      {k:'raterPos', l:'평가자 직책'}, {k:'rater', l:'평가자 성명'},
+      {k:'boss', l:'확인자(대표) 성명'}, {k:'signDate', l:'평가일', type:'date'},
+      {k:'guide', l:'작성 안내 페이지 붙이기', type:'bool', def:true, w:1}
+    ]}
+  ],
+  sample: {coName:'다온영어학원', emName:'송하린', job:'강사', start:'2026-09-01', probFrom:'2026-09-01', probTo:'2026-11-30', round:'1', pFrom:'2026-09-01', pTo:'2026-09-30', g0:'보통', e0:'9/12, 9/19 수업 준비 미흡으로 진도 지연', g1:'우수', e1:'지각·결근 없음', g2:'보통', e2:'9월 학부모 상담 2건 미기록', g3:'우수', e3:'피드백 후 수업 자료 개선', good:'수업 자료 준비가 성실함', bad:'학부모 상담 기록 누락', ask:'10월 말까지 상담 기록 100% 작성', raterPos:'부원장', rater:'김도현', boss:'강지후'},
+  checks(d) {
+    const s = score(d), all = IND4.every((_, i) => d['g' + i]);
+    const c = [];
+    if (!all) c.push(['w', '네 지표의 등급을 모두 고르세요.']);
+    else c.push(['', `합계 ${Math.round(s)}점 → ${s >= num(d.pass) ? '본채용' : s >= num(d.extend) ? '수습기간 연장 검토(본인 동의 필요)' : '본채용 거부'} 구간입니다.`]);
+    IND4.forEach(([n], i) => { if (d['g' + i] && !val(d, 'e' + i)) c.push(['w', `${n}: 평가 근거(구체적 사실·일자)를 적으세요.`]); });
+    if (d.round === 'f' && d.probTo && d.signDate && d.signDate > d.probTo) c.push(['w', '최종 평가는 수습기간이 끝나기 전에 마쳐야 합니다. 지나면 본채용된 것으로 봅니다.']);
+    return c;
+  },
+  render(d) {
+    const s = score(d), all = IND4.every((_, i) => d['g' + i]);
+    const jobs = val(d, 'jobs').split(/\s*,\s*/).filter(Boolean).map(j => `${box(j === val(d,'job'))} ${esc(j)}`).join('&ensp;');
+    const rnd = [['1','1차(1개월)'],['2','2차(2개월)'],['f','최종']].map(([k, l]) => `${box(d.round === k)} ${l}`).join(' ');
+    const fin = d.round === 'f';
+    const verdict = all ? (s >= num(d.pass) ? 'ok' : s >= num(d.extend) ? 'ext' : 'no') : '';
+    const rows = IND4.map(([n, w, crit], i) => `<tr><th rowspan="2">${n}<br><small>(${w}점)</small></th><td style="text-align:left">${crit}</td><td>${w}</td>${GRADES.map(([g, f]) => `<td>${d['g' + i] === g ? `<b>○ ${Math.round(w * f)}</b>` : Math.round(w * f)}</td>`).join('')}</tr>
+      <tr><td colspan="7" style="text-align:left"><small>평가 근거 (구체적 사실·일자) :</small> ${C(d, 'e' + i)}</td></tr>`).join('');
+    const guide = d.guide ? `<div class="pb"><h3 style="font-size:16px">수습(시용)기간 평가서 작성 안내</h3>
+<p><b>1. 언제 작성하나요</b></p><p class="it top">· 수습기간 중 매월 1회 작성합니다. 1개월·2개월이 지난 시점과 수습기간이 끝나기 전 최종 평가입니다.</p><p class="it top">· 최종 평가는 수습기간이 끝나기 전에 마쳐야 합니다. 수습기간이 지나면 본채용이 된 것으로 봅니다.</p>
+<p><b>2. 누가 작성하나요</b></p><p class="it top">· 해당 직원의 업무를 직접 지시하고 지켜보는 상급자가 평가하고, 대표가 확인 서명합니다.</p>
+<p><b>3. 어떻게 작성하나요</b></p><p class="it top">· 지표별로 해당 등급 칸에 ○ 표시 후 점수를 적고, 「평가 근거」에 그렇게 판단한 구체적 사실과 날짜를 적습니다. (예: 9/12, 9/19 15분 지각 / 9월 고객 상담 2건 미기록)</p><p class="it top">· 0점에 가까운 극단적 점수나 회차마다 급격히 떨어지는 점수는 오히려 평가의 공정성을 의심받게 됩니다. 잘한 부분은 잘했다고, 부족한 부분은 근거와 함께 부족하다고 적어 주세요.</p><p class="it top">· 1·2차 평가에서 부족한 점이 있으면 「개선 요청 사항 및 기한」에 적고, 직원에게 설명한 뒤 본인 확인 서명을 받습니다.</p><p class="it top">· 수습기간 중 지각·결근·민원 등 문제가 생기면 그때그때 경위서나 사실확인서로 기록을 남겨 주세요.</p>
+<p><b>4. 본채용을 하지 않기로 할 때</b></p><p class="it top">· 통보하기 전에 담당 노무사와 먼저 상의하세요.</p><p class="it top">· 본채용 거부는 수습기간이 끝나기 전에, 평가 결과와 부족했던 항목을 구체적으로 적은 서면으로 통지해야 합니다. "수습기간 만료" 같은 형식적인 사유만 적으면 효력이 없습니다.</p><p class="it top">· 근로계약서에 수습 연장 조항이 없으면 수습기간 연장에는 본인의 동의가 필요합니다.</p>
+<p><b>5. 대상</b></p><p class="it top">· 근로계약서에 수습기간이 정해진 직원이 대상입니다. 프리랜서(위촉계약)는 대상이 아닙니다.</p></div>` : '';
+    return `<h2 class="long">수습(시용)기간 평가서</h2><p style="text-align:center;margin-top:-10px">${C(d,'coName')}</p>
+<h3>1. 인적사항</h3>
+<table><tr><th>성명</th><td>${C(d,'emName')}</td><th>직무</th><td>${jobs}</td></tr>
+<tr><th>입사일</th><td>${fmtDate(val(d,'start')) || '&emsp;년&emsp;월&emsp;일'}</td><th>수습기간</th><td>${DC(d,'probFrom')} ~ ${DC(d,'probTo')}</td></tr>
+<tr><th>평가 회차</th><td>${rnd}</td><th>평가기간</th><td>${DC(d,'pFrom')} ~ ${DC(d,'pTo')}</td></tr></table>
+<h3>2. 평가</h3>
+<table class="c"><tr><th rowspan="2">평가 지표</th><th rowspan="2">평가 기준</th><th rowspan="2">배점</th><th colspan="5">등급별 점수 (해당 칸에 ○)</th></tr>
+<tr>${GRADES.map(([g]) => `<th>${g}</th>`).join('')}</tr>${rows}
+<tr><th colspan="2">합계</th><td>100</td><td colspan="5"><b>${all ? Math.round(s) + '점' : ''}</b></td></tr></table>
+<h3>3. 평가 결과</h3>
+<table class="c"><tr><th rowspan="3">결과 기준</th><td>${num(d.pass)}점 이상</td><td>본채용</td></tr><tr><td>${num(d.extend)}점 이상 ${num(d.pass)}점 미만</td><td>수습기간 연장 검토 (본인 동의 필요)</td></tr><tr><td>${num(d.extend)}점 미만</td><td>본채용 거부</td></tr>
+<tr><th>판정 (1·2차)</th><td colspan="2" style="text-align:left">${box(!fin && verdict && verdict !== 'no')} 수습 계속&emsp;${box(!fin && verdict === 'no')} 개선 요청 후 수습 계속</td></tr>
+<tr><th>판정 (최종)</th><td colspan="2" style="text-align:left">${box(fin && verdict === 'ok')} 본채용&emsp;${box(fin && verdict === 'ext')} 수습기간 연장 (&emsp;개월, 본인 동의)&emsp;${box(fin && verdict === 'no')} 본채용 거부</td></tr></table>
+<h3>4. 종합 의견</h3>
+<table><tr><th style="width:24%">잘하고 있는 점</th><td>${C(d,'good').replace(/\n/g,'<br>')}</td></tr><tr><th>개선이 필요한 점</th><td>${C(d,'bad').replace(/\n/g,'<br>')}</td></tr><tr><th>개선 요청 사항<br>및 기한 (1·2차)</th><td>${C(d,'ask').replace(/\n/g,'<br>')}</td></tr></table>
+<h3>5. 평가자 및 확인</h3>
+<table><tr><th style="width:24%">평가자</th><td>직책 : ${C(d,'raterPos')}&emsp;성명 : ${C(d,'rater')} (인)</td></tr><tr><th>확인자 (대표)</th><td>성명 : ${C(d,'boss')} (인)</td></tr><tr><th>평가일</th><td>${fmtDate(val(d,'signDate')) || '&emsp;년&emsp;월&emsp;일'}</td></tr></table>
+<h3>6. 평가 결과 본인 확인</h3>
+<table><tr><td colspan="2">본인은 위 평가 결과와 근거에 대하여 설명을 들었습니다.</td></tr><tr><th style="width:24%">본인 의견</th><td style="height:4em"></td></tr><tr><th>확인일</th><td>&emsp;년&emsp;월&emsp;일&emsp;&emsp;성명 : ${C(d,'emName')} (서명)</td></tr></table>
+<p class="foot">※ 평가는 수습기간 중 매월 1회(1개월·2개월·종료 전 최종) 실시하며, 업무를 직접 지휘·관찰하는 상급자가 작성합니다.<br>※ 점수는 평가 근거(구체적 사실·일자)와 함께 기재하고, 미흡 사항이 있었던 경우 당시의 기록(경위서·사실확인서 등)을 함께 보관합니다.</p>${guide}`;
+  }
+};
+
+const TYPES = [EMP, NCN, SVC, AGR, CONSOL, LEAVE, REJECT, EVAL];
+
+/* ================= state ================= */
 const COMPANY_KEYS = COMPANY.map(f => f.k);
 const evalv = (x, d) => typeof x === 'function' ? x(d) : x;
 function defaults(type) {
   const d = {}; const co = store.get('cw.company', {});
   for (const g of type.groups) for (const f of g.f) {
-    if (f.def !== undefined) d[f.k] = typeof f.def === 'function' ? f.def() : f.def;
-    else d[f.k] = f.type === 'checks' || f.type === 'days' ? [] : '';
+    if (f.type === 'calc' || f.type === 'score') continue;
+    d[f.k] = f.def !== undefined ? (typeof f.def === 'function' ? f.def() : f.def) : f.type === 'bool' ? false : '';
   }
-  for (const k of COMPANY_KEYS) if (co[k]) d[k] = co[k];
+  if (type.presetKeys) applyPreset(d, type.presetKeys);
+  for (const k of COMPANY_KEYS) if (co[k] && k in d) d[k] = co[k];
+  if ('firm' in d) d.firm = store.get('cw.firm', '');
   return d;
 }
-let state = { cur: 'emp', data: {} };
+let state = { cur: 'emp', data: {}, notes: true };
 const cur = () => TYPES.find(t => t.id === state.cur) || EMP;
 const data = () => (state.data[state.cur] ||= defaults(cur()));
 
-/* ---------- form ---------- */
+/* ================= form ================= */
 function fieldHTML(f, d) {
   const id = `f_${state.cur}_${f.k}`; const v = d[f.k];
+  if (f.type === 'calc') {
+    const w = wage(d);
+    return `<div class="calc w" id="${id}">${w.base ? `통상시급 <b>${won(w.hourly)}원</b> · 고정연장 ${won(w.otPay)}원 · 고정휴일 ${won(w.holPay)}원 → 월 <b>${won(w.total)}원</b>, 연봉 <b>${won(w.year)}원</b>` : '기본급을 넣으면 수당과 연봉이 자동 계산됩니다.'}</div>`;
+  }
+  if (f.type === 'score') return `<div class="calc w" id="${id}">합계 <b>${Math.round(score(d))}점</b> / 100</div>`;
   const label = esc(evalv(f.l, d)); const hint = f.hint ? `<small>${esc(f.hint)}</small>` : '';
   const cls = `f${f.w ? ' w' : ''}`;
+  if (f.type === 'bool') return `<div class="${cls}"><label class="chk"><input type="checkbox" id="${id}" data-k="${f.k}" data-bool="1"${v ? ' checked' : ''}>${label}</label>${hint}</div>`;
   if (f.type === 'select') return `<label class="${cls}"><span>${label}</span><select id="${id}" data-k="${f.k}">${f.opts.map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${hint}</label>`;
-  if (f.type === 'textarea') return `<label class="${cls}"><span>${label}</span><textarea id="${id}" data-k="${f.k}">${esc(v)}</textarea>${hint}</label>`;
-  if (f.type === 'days') return `<div class="${cls}" role="group" aria-label="${label}"><span>${label}</span><div class="days">${DAYS.map(x => `<label><input type="checkbox" id="${id}_${x}" data-k="${f.k}" data-multi="${x}"${(v || []).includes(x) ? ' checked' : ''}><span>${x}</span></label>`).join('')}</div>${hint}</div>`;
-  if (f.type === 'checks') return `<div class="${cls}" role="group" aria-label="${label}"><span>${label}</span>${evalv(f.opts, d).map((x, i) => `<label class="chk"><input type="checkbox" id="${id}_${i}" data-k="${f.k}" data-multi="${esc(x)}"${(v || []).includes(x) ? ' checked' : ''}>${esc(x)}</label>`).join('')}${hint}</div>`;
-  const t = f.type === 'number' ? 'text" inputmode="numeric' : (f.type || 'text');
-  const shown = f.type === 'number' && v ? won(num(v)) : v;
-  return `<label class="${cls}"><span>${label}</span><input type="${t}" id="${id}" data-k="${f.k}" value="${esc(shown)}"${f.type === 'number' ? ' data-num="1"' : ''}>${hint}</label>`;
+  if (f.type === 'textarea') return `<label class="${cls}"><span>${label}</span><textarea id="${id}" data-k="${f.k}" rows="${Math.min(10, Math.max(3, lines(v).length + 1))}">${esc(v)}</textarea>${hint}</label>`;
+  const isNum = f.type === 'number';
+  const shown = isNum && v ? won(num(v)) : v;
+  return `<label class="${cls}"><span>${label}</span><input type="${isNum ? 'text' : (f.type || 'text')}"${isNum ? ' inputmode="numeric" data-num="1"' : ''} id="${id}" data-k="${f.k}" value="${esc(shown)}">${hint}</label>`;
 }
 function drawForm() {
   const d = data(); const t = cur();
@@ -582,35 +1158,50 @@ function drawTabs() {
 }
 function drawPreview() {
   const d = data(); const t = cur();
+  showNotes = state.notes !== false;
+  $('notes').checked = showNotes;
   $('paper').innerHTML = t.render(d);
   $('pvTitle').textContent = t.name + ' 미리보기';
   const c = t.checks(d);
   const warn = c.filter(x => x[0] === 'w').length;
   $('checks').innerHTML = `<h3>${warn ? `확인할 점 ${warn}개` : '법적 점검'}</h3><ul>${c.map(([w, s]) => `<li class="${w}">${esc(s)}</li>`).join('') || '<li>특이사항 없음</li>'}</ul>`;
+  for (const k of ['_calc', '_score']) { const el = $(`f_${state.cur}_${k}`); if (el) el.outerHTML = fieldHTML({k, type: k === '_calc' ? 'calc' : 'score'}, d); }
 }
-// structure-changing keys redraw the whole form
-const STRUCT = new Set(['kind', 'prob', 'type', 'penalty']);
 function onInput(e) {
   const el = e.target; const k = el.dataset.k; if (!k) return;
   const d = data();
-  if (el.dataset.multi !== undefined) {
-    const arr = new Set(d[k] || []); el.checked ? arr.add(el.dataset.multi) : arr.delete(el.dataset.multi); d[k] = [...arr];
-  } else if (el.dataset.num) {
-    const raw = el.value.replace(/[^\d]/g, ''); d[k] = raw;
-    if (e.type === 'change') el.value = raw ? won(+raw) : '';
-  } else d[k] = el.value;
-  if (STRUCT.has(k) && e.type === 'change') { if (k === 'type') d.opts = (d.type === 'retire' ? ['퇴직금 및 법정수당 별도 지급'] : []).concat(['부제소(추가 청구 포기)', '비밀유지']); drawForm(); }
+  if (el.dataset.bool) d[k] = el.checked;
+  else if (el.dataset.num) { const raw = el.value.replace(/[^\d]/g, ''); d[k] = raw; if (e.type === 'change') el.value = raw ? won(+raw) : ''; }
+  else d[k] = el.value;
+  if (k === 'firm') store.set('cw.firm', d.firm);
+  if (e.type === 'change' && (el.tagName === 'SELECT' || el.dataset.bool)) {
+    if (k === 'ind' && cur().presetKeys) applyPreset(d, cur().presetKeys);
+    drawForm(); $(el.id)?.focus();
+  }
   drawPreview();
 }
 
-/* ---------- actions ---------- */
-const toast = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); };
+/* ================= actions ================= */
+const toast = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); };
 function dialog(title, html) { $('dlgT').textContent = title; $('dlgB').innerHTML = html; $('dlg').showModal(); }
-function fileName() { const d = data(); return `${cur().name}_${(val(d,'emName') || val(d,'bName') || val(d,'aName') || '초안').replace(/[\\/:*?"<>|]/g, '')}`; }
-function docHTML() {
-  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(cur().name)}</title>
-<style>@page{size:21cm 29.7cm;margin:2cm 1.8cm}body{font-family:"바탕",Batang,serif;font-size:11pt;line-height:1.7}h2{text-align:center;font-size:18pt;letter-spacing:6pt}h4{font-size:11pt;margin:12pt 0 2pt}p{margin:0 0 4pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:4pt 6pt;text-align:left}th{background:#f2f2f2;width:28%}.date{text-align:center;margin:20pt 0}.sig div{border-top:1.5pt solid #000;padding-top:6pt;margin-bottom:14pt}.sig b{display:block}.bl{color:#999}</style></head><body>${$('paper').innerHTML.replace(/&nbsp;/g, '&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;')}</body></html>`;
+function fileName() { const d = data(); return `${cur().name.replace(/[·\s]/g, '')}_${(val(d,'emName') || val(d,'bName') || val(d,'aName') || '초안').replace(/[\\/:*?"<>|]/g, '')}`; }
+const DOC_CSS = `@page{size:21cm 29.7cm;margin:1.8cm 1.6cm}body{font-family:"맑은 고딕","Malgun Gothic",sans-serif;font-size:10pt;line-height:1.7;color:#222}
+h2{text-align:center;color:#7a1414;font-size:20pt;letter-spacing:6pt;margin:0 0 10pt}h3{font-size:10pt;margin:10pt 0 2pt}h4{font-size:11pt;margin:14pt 0 4pt}h4 em{font-style:normal;color:#7a1414}
+p{margin:0 0 3pt}table{border-collapse:collapse;width:100%;margin:6pt 0 10pt}td,th{border:1px solid #bbb;padding:4pt 6pt;font-size:9.5pt}th{background:#f6f4f2}
+.c td,.c th{text-align:center}.pa{margin-left:1.7em;text-indent:-1.7em}.pa.one{margin-left:0;text-indent:0}.it{margin-left:3.4em;text-indent:-1.6em}.it.top{margin-left:1.6em}.sl{text-align:right}
+.nt{background:#fff3cd;color:#e00000;padding:3pt 8pt;margin:3pt 0 6pt 1.7em}.nt.top{margin-left:0}.cf{border:1px solid #bbb;text-align:center;padding:6pt;margin:18pt 0 10pt}.dt{text-align:center}
+.box{border:1px solid #bbb;padding:8pt}.foot{font-size:8.5pt;color:#555}.pb{page-break-before:always}.sg b{color:#7a1414}.lb{font-weight:bold}`;
+function docBody() {
+  // Word cannot draw CSS grid or empty inline boxes: blanks become underlined spaces and the signature grid a table
+  const html = $('paper').innerHTML.replace(/<span class="bl">&nbsp;<\/span>/g, '<u>' + '&#160;'.repeat(16) + '</u>');
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  tmp.querySelectorAll('.sg').forEach(sg => {
+    const cells = [...sg.children].map(c => `<td style="border:0;vertical-align:top;width:50%">${[...c.children].map(x => x.tagName === 'P' ? `<p>${[...x.children].map(s => s.innerHTML).join('&#160;&#160;&#160;')}</p>` : x.outerHTML).join('')}</td>`).join('');
+    sg.outerHTML = `<table style="border:0"><tr>${cells}</tr></table>`;
+  });
+  return tmp.innerHTML;
 }
+const docHTML = () => `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(cur().name)}</title><style>${DOC_CSS}</style></head><body>${docBody()}</body></html>`;
 let dl = null;
 window.claude?.use?.('downloads').then(x => dl = x).catch(() => {});
 async function saveWord() {
@@ -631,25 +1222,21 @@ async function copyDoc() {
     toast('복사했어요. Word·한글에 붙여 넣으면 서식이 유지됩니다');
   } catch { try { await navigator.clipboard.writeText(text); toast('텍스트로 복사했어요'); } catch { toast('복사가 막혀 있어요'); } }
 }
-function printDoc() {
-  try { window.print(); } catch {}
-  setTimeout(() => toast('인쇄 창이 안 뜨면 "Word 받기"로 저장해 인쇄하세요'), 600);
-}
+function printDoc() { try { window.print(); } catch {} setTimeout(() => toast('인쇄 창이 안 뜨면 "Word 받기"로 저장해 인쇄하세요'), 600); }
 function saveDraft() {
-  const drafts = store.get('cw.drafts', []);
-  const t = new Date();
-  const label = `${cur().name} · ${val(data(),'emName') || val(data(),'bName') || '이름 없음'}`;
-  drafts.unshift({ id: t.getTime(), label, at: `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`, type: state.cur, data: JSON.parse(JSON.stringify(data())) });
-  toast(store.set('cw.drafts', drafts.slice(0, 30)) ? '초안을 이 브라우저에 저장했어요' : '이 브라우저는 저장을 막고 있어요');
+  const drafts = store.get('cw.drafts', []); const t = new Date(); const d = data();
+  const label = `${cur().name} · ${val(d,'emName') || val(d,'bName') || val(d,'aName') || '이름 없음'}`;
+  drafts.unshift({ id: t.getTime(), label, at: `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`, type: state.cur, data: strip(d) });
+  toast(store.set('cw.drafts', drafts.slice(0, 40)) ? '초안을 이 브라우저에 저장했어요' : '이 브라우저는 저장을 막고 있어요');
 }
 function loadDrafts() {
-  const drafts = store.get('cw.drafts', []);
-  dialog('저장한 초안', drafts.length ? `<div class="dlist">${drafts.map(x => `<div class="ditem"><span>${esc(x.label)}<small>${esc(x.at)}</small></span><button class="btn" data-open="${x.id}">열기</button><button class="btn" data-del="${x.id}" aria-label="삭제">삭제</button></div>`).join('')}</div>` : '<p class="note">아직 저장한 초안이 없어요. 작성 중 "초안 저장"을 누르면 이 브라우저에 보관됩니다.</p>');
+  const drafts = store.get('cw.drafts', []).filter(x => TYPES.some(t => t.id === x.type));
+  dialog('저장한 초안', drafts.length ? `<div class="dlist">${drafts.map(x => `<div class="ditem"><span>${esc(x.label)}<small>${esc(x.at)}</small></span><button class="btn" data-open="${x.id}">열기</button><button class="btn" data-del="${x.id}">삭제</button></div>`).join('')}</div>` : '<p class="note">아직 저장한 초안이 없어요. 작성 중 "초안 저장"을 누르면 이 브라우저에 보관됩니다.</p>');
 }
 function setView(v) { document.body.dataset.view = v; $('vForm').setAttribute('aria-pressed', v === 'form'); $('vPrev').setAttribute('aria-pressed', v === 'preview'); }
 function switchTab(id) { state.cur = id; drawTabs(); drawForm(); drawPreview(); }
 
-/* ---------- events ---------- */
+/* ================= events ================= */
 $('form').addEventListener('input', onInput);
 $('form').addEventListener('change', onInput);
 $('form').addEventListener('submit', e => e.preventDefault());
@@ -657,7 +1244,7 @@ $('form').addEventListener('click', e => {
   if (e.target.dataset.act !== 'saveCo') return;
   const d = data(); const co = {}; COMPANY_KEYS.forEach(k => co[k] = d[k] || '');
   if (store.set('cw.company', co)) {
-    for (const k in state.data) COMPANY_KEYS.forEach(x => { if (!state.data[k][x]) state.data[k][x] = co[x]; });
+    for (const k in state.data) COMPANY_KEYS.forEach(x => { if (x in state.data[k] && !state.data[k][x]) state.data[k][x] = co[x]; });
     toast('회사 정보를 기억했어요. 다른 서류에도 자동으로 채워집니다');
   } else toast('이 브라우저는 저장을 막고 있어요');
 });
@@ -667,7 +1254,8 @@ $('tabs').addEventListener('keydown', e => {
   const i = TYPES.findIndex(t => t.id === state.cur) + (e.key === 'ArrowRight' ? 1 : -1);
   switchTab(TYPES[(i + TYPES.length) % TYPES.length].id); $('tabs').querySelector('[aria-selected=true]').focus();
 });
-$('bSample').onclick = () => { state.data[state.cur] = Object.assign(defaults(cur()), cur().sample); drawForm(); drawPreview(); toast('예시 내용을 채웠어요 (가상의 회사·인물)'); };
+$('notes').addEventListener('change', e => { state.notes = e.target.checked; drawPreview(); });
+$('bSample').onclick = () => { const t = cur(); const d = defaults(t); Object.assign(d, t.sample); if (t.presetKeys) applyPreset(d, t.presetKeys); Object.assign(d, t.sample); state.data[state.cur] = d; drawForm(); drawPreview(); toast('가상의 사업장·인물로 예시를 채웠어요'); };
 $('bReset').onclick = () => { state.data[state.cur] = defaults(cur()); drawForm(); drawPreview(); };
 $('bSave').onclick = saveDraft;
 $('bLoad').onclick = loadDrafts;
@@ -680,14 +1268,14 @@ $('dlgX').onclick = () => $('dlg').close();
 $('dlgB').addEventListener('click', e => {
   const o = e.target.dataset.open, del = e.target.dataset.del;
   const drafts = store.get('cw.drafts', []);
-  if (o) { const x = drafts.find(z => String(z.id) === o); if (x) { state.data[x.type] = x.data; $('dlg').close(); switchTab(x.type); toast('초안을 불러왔어요'); } }
+  if (o) { const x = drafts.find(z => String(z.id) === o); if (x) { state.data[x.type] = Object.assign(defaults(TYPES.find(t => t.id === x.type)), x.data); $('dlg').close(); switchTab(x.type); toast('초안을 불러왔어요'); } }
   if (del) { store.set('cw.drafts', drafts.filter(z => String(z.id) !== del)); loadDrafts(); }
 });
 
-/* ---------- boot ---------- */
+/* ================= boot ================= */
 function start(saved) {
-  if (saved && saved.cur && saved.data) state = saved;
-  window.claude?.hot?.snapshot?.(() => state);
+  if (saved && saved.cur && saved.data && TYPES.some(t => t.id === saved.cur)) state = { notes: true, ...saved };
+  window.claude?.hot?.snapshot?.(() => ({ cur: state.cur, notes: state.notes, data: Object.fromEntries(Object.entries(state.data).map(([k, v]) => [k, strip(v)])) }));
   drawTabs(); drawForm(); drawPreview();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
