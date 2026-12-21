@@ -1257,7 +1257,7 @@ const REVIEW = {
 <tr><th>작성일</th><td colspan="3">${DC(d,'signDate') || BL}</td></tr></table>
 ${intro}${closing}
 <h3 class="sec">한눈에 보기</h3>
-<table class="c"><tr><th style="width:6%">No</th><th style="width:30%">요청</th><th>검토 결과</th><th style="width:18%">반영 위치</th></tr>${ov}</table>
+<table class="c"><tr><th style="width:7%">No</th><th style="width:30%">요청</th><th>검토 결과</th><th style="width:18%">반영 위치</th></tr>${ov}</table>
 ${val(d,'legend') ? `<p><small>적용 표시: ${esc(d.legend)}</small></p>` : ''}
 <h3 class="sec">항목별 검토 결과와 조항 반영</h3>${items}
 ${conf.length ? `<h3 class="sec">확인 부탁드릴 사항</h3>${conf.map((l, i) => `<p class="it top">${i + 1}. ${esc(l)}</p>`).join('')}` : ''}
@@ -1353,6 +1353,27 @@ function docBody() {
     const cells = [...sg.children].map(c => `<td style="border:0;vertical-align:top;width:50%">${[...c.children].map(x => x.tagName === 'P' ? `<p>${[...x.children].map(s => s.innerHTML).join('&#160;&#160;&#160;')}</p>` : x.outerHTML).join('')}</td>`).join('');
     sg.outerHTML = `<table style="border:0"><tr>${cells}</tr></table>`;
   });
+  // LibreOffice and older Word builds ignore much of the <style> block: put the visual rules on each element too
+  const INLINE = [
+    ['table', 'border-collapse:collapse;width:100%'], ['td,th', 'border:1px solid #bbbbbb;padding:4pt 6pt;font-size:9.5pt'],
+    ['th', 'background:#f6f4f2;font-weight:bold;text-align:center'], ['.c td', 'text-align:center'],
+    ['.rv th', 'width:11%;vertical-align:top;white-space:nowrap'], ['h2', 'text-align:center;color:#7a1414'],
+    ['h4 em', 'font-style:normal;color:#7a1414'], ['.kick', 'text-align:center;color:#7a1414;font-weight:bold;letter-spacing:4pt'],
+    ['h3.sec', 'color:#7a1414;border-bottom:1.5pt solid #7a1414'], ['.box', 'border:1px solid #bbbbbb;padding:6pt 8pt'],
+    ['.box.old', 'background:#f6f6f6;color:#555555;border:0'], ['.box.new', 'border:0;border-left:2.5pt solid #7a1414'],
+    ['.nt', 'background:#fff3cd;color:#e00000;padding:3pt 8pt'], ['.cf', 'border:1px solid #bbbbbb;text-align:center;padding:6pt'],
+    ['.tg.ok', 'color:#16794a;font-weight:bold'], ['.tg.mid', 'color:#a35a00;font-weight:bold'], ['.tg.no', 'color:#c2310d;font-weight:bold'], ['.tg.info', 'color:#555555;font-weight:bold'],
+    ['.sl', 'text-align:right'], ['.dt', 'text-align:center']
+  ];
+  const own = new Map(), add = new Map();   // later rules win, the element's own inline style wins over all
+  for (const [sel, css] of INLINE) tmp.querySelectorAll(sel).forEach(el => {
+    if (el.closest('table[style*="border:0"]') && /^(t[dh]|table)/.test(sel)) return;
+    if (!own.has(el)) own.set(el, el.getAttribute('style') || '');
+    add.set(el, (add.get(el) || '') + css + ';');
+  });
+  add.forEach((css, el) => el.setAttribute('style', css + own.get(el)));
+  tmp.querySelectorAll('table').forEach(t => { if (!/border:\s*0/.test(t.getAttribute('style') || '')) { t.setAttribute('border', '1'); t.setAttribute('cellspacing', '0'); t.setAttribute('cellpadding', '5'); t.setAttribute('width', '100%'); } });
+  tmp.querySelectorAll('th').forEach(th => { if (th.textContent.trim().length <= 8) th.setAttribute('nowrap', ''); });
   return tmp.innerHTML;
 }
 const docHTML = () => `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(cur().name)}</title><style>${DOC_CSS}</style></head><body>${docBody()}</body></html>`;
