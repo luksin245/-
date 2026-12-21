@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>계약서 작성기</title>
-<meta name="claude:search" content="근로계약서, 비밀유지서약서 및 경업금지약정서, 업무용역계약서, 합의서, 퇴직위로금 지급확인서, 미사용 연차수당 포기확인서, 본채용 거부 통지서, 수습평가서, 고객 수정 요청에 답하는 검토의견서를 빈칸만 채워 만드는 한국어 노무 서류 작성 도구. 갑·을 당사자 표, ①② 항 번호, 노란 컨설팅 메모 상자가 들어간 A4 미리보기가 입력과 함께 채워지고, 고정OT 임금표와 수습 평가 점수를 자동 계산한다. 최저임금, 위약금 예정 금지, 경업 기간·반경, 근로자성, 연차수당 포기 시점 같은 법적 위험을 경고로 알려 준다. 병원·학원·일반 사업장 문구 프리셋, 초안 저장, Word 받기와 인쇄를 지원한다.">
+<meta name="claude:search" content="근로계약서, 비밀유지서약서 및 경업금지약정서, 업무용역계약서, 합의서, 퇴직위로금 지급확인서, 미사용 연차수당 포기확인서, 본채용 거부 통지서, 수습평가서, 고객 수정 요청에 답하는 검토의견서를 빈칸만 채워 만드는 한국어 노무 서류 작성 도구. 갑·을 당사자 표, ①② 항 번호, 노란 컨설팅 메모 상자가 들어간 A4 미리보기가 입력과 함께 채워지고, 고정OT 임금표와 수습 평가 점수를 자동 계산한다. 최저임금, 위약금 예정 금지, 경업 기간·반경, 근로자성, 연차수당 포기 시점 같은 법적 위험을 경고로 알려 준다. 병원·학원·일반 사업장 문구 프리셋, 초안 저장, 업종별 조항 편집·업종 추가, Word 받기와 인쇄를 지원한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -105,6 +105,15 @@ textarea{min-height:84px;resize:vertical;line-height:1.5}
 .paper .box.new{border-left:3px solid #7a1414;margin:0 0 6px;min-height:0;padding:8px 12px}
 .paper .tg{display:inline-block;font-size:11.5px;font-weight:700;line-height:1.5;padding:0 6px;border:1px solid;border-radius:3px;vertical-align:1px;white-space:nowrap}
 .paper .tg.ok{color:#16794a}.paper .tg.mid{color:#a35a00}.paper .tg.no{color:#c2310d}.paper .tg.info{color:#555}
+.edbar{max-width:794px;margin:0 auto 14px;background:#fff7e0;color:#4a3800;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.55;display:flex;gap:12px;align-items:center}
+.edbar[hidden]{display:none}.edbar .btn{flex:none;background:#fff;color:#111}
+#bEdit[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.paper .ed{outline:1px dashed #c4b2a2;outline-offset:1px;border-radius:2px;cursor:text}
+.paper .ed:hover{background:#fbf6f0}.paper .ed:focus{outline:2px solid #ff4a1c;background:#fff}
+.paper .ed.on{background:#e9f6ee}.paper .ed.st{background:#fff0e3}
+.paper .ed:empty::before{content:"(뺀 문단 — 비워 두면 문서에서 빠집니다)";color:#999}
+.paper.editing .ed .v{background:#e4ecfb;border-radius:3px;padding:0 2px}
+.paper .undo{font:600 11.5px/1.6 "Noto Sans KR",sans-serif;text-indent:0;border:1px solid #ccc;background:#fff;color:#555;border-radius:4px;padding:0 7px;margin-inline-start:6px;cursor:pointer;vertical-align:1px}
 .paper .pb{break-before:page;border-top:2px dashed #ccc;margin-top:36px;padding-top:24px}
 
 .mswitch{display:none}
@@ -172,12 +181,13 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
       <strong id="pvTitle">미리보기</strong>
       <div class="bar" style="margin:0">
         <label class="chk"><input type="checkbox" id="notes" checked> 컨설팅 메모</label>
+        <button class="btn" id="bEdit" aria-pressed="false">조항 편집</button>
         <button class="btn pri" id="bWord">Word 받기</button>
         <button class="btn" id="bPrint">인쇄 · PDF</button>
         <button class="btn" id="bCopy">복사</button>
       </div>
     </div>
-    <div class="stage"><article class="paper" id="paper"></article></div>
+    <div class="stage"><div class="edbar" id="edBar" hidden></div><article class="paper" id="paper"></article></div>
   </section>
 </main>
 
@@ -192,20 +202,22 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BL = '<span class="bl">&nbsp;</span>';
 const val = (d, k) => (d[k] ?? '').toString().trim();
-const T = (d, k) => val(d, k) ? esc(val(d, k)) : BL;           // inline value or underline blank
+// V marks an input value inside clause text so a clause edited per industry keeps the value live ({{T:coName}} in the stored text)
+const V = (code, out) => `<span class="v" data-v="${code}">${out}</span><!--/v-->`;
+const T = (d, k) => V('T:' + k, val(d, k) ? esc(val(d, k)) : BL);           // inline value or underline blank
 const C = (d, k) => esc(val(d, k));                              // table cell: empty stays empty
 const num = s => +String(s ?? '').replace(/[^\d.]/g, '') || 0;
 const won = n => Math.round(n).toLocaleString('ko-KR');
-const W = (d, k) => num(d[k]) ? won(num(d[k])) : BL;            // money without 원
+const W = (d, k) => V('W:' + k, num(d[k]) ? won(num(d[k])) : BL);            // money without 원
 const fmtDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[1]}년 ${+m[2]}월 ${+m[3]}일` : ''; };
 const dot = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[1]}. ${m[2]}. ${m[3]}.` : ''; };
-const D = (d, k) => fmtDate(val(d, k)) || BL;
+const D = (d, k) => V('D:' + k, fmtDate(val(d, k)) || BL);
 const DC = (d, k) => dot(val(d, k));
 const mins = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const jo = (s, a, b) => { const c = String(s).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 ? b : a; };
-const P = (d, k, a, b) => val(d, k) ? esc(val(d, k)) + jo(val(d, k), a, b) : `${BL}${a}(${b})`;   // value + 조사
-const JW = (d, k) => val(d, k) ? jo(val(d, k), '와', '과') : '와(과)';
+const P = (d, k, a, b) => V(`P:${k}:${a}:${b}`, val(d, k) ? esc(val(d, k)) + jo(val(d, k), a, b) : `${BL}${a}(${b})`);   // value + 조사
+const JW = (d, k) => V('JW:' + k, val(d, k) ? jo(val(d, k), '와', '과') : '와(과)');
 const box = on => on ? '■' : '□';
 const days = (a, b) => (new Date(b) - new Date(a)) / 864e5;
 function kor(n) {
@@ -219,7 +231,7 @@ function kor(n) {
   }
   return out;
 }
-const M = (d, k) => num(d[k]) ? `금 ${won(num(d[k]))}원(금 ${kor(num(d[k]))}원)` : `금 ${BL}원`;
+const M = (d, k) => V('M:' + k, num(d[k]) ? `금 ${won(num(d[k]))}원(금 ${kor(num(d[k]))}원)` : `금 ${BL}원`);
 const store = {
   get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
@@ -231,15 +243,53 @@ const strip = d => { const o = { ...d }; SECRET_KEYS.forEach(k => delete o[k]); 
 const CIR = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 let showNotes = true;
 const note = (s, top) => showNotes && s ? `<p class="nt${top ? ' top' : ''}">📌 ${s}</p>` : '';
+/* ---- clause overrides: cw.clauses = { "emp|vet": { 조 제목: [{i, orig, txt}] } } ----
+   orig and txt are plain text with {{T:key}} value tokens; a match on orig survives reordering,
+   and a match on position (i) catches a paragraph whose default wording changed with the options. */
+let artCtx = null;            // {scope, d, edit, stats} while a document renders
+let ORIGS = [];
+const CL = () => store.get('cw.clauses', {});
+function tok(html) {
+  const el = document.createElement('div');
+  el.innerHTML = html.replace(/<span class="v" data-v="([^"]+)">[\s\S]*?<\/span><!--\/v-->/g, (_, v) => `{{${v}}}`).replace(/<br\s*\/?>/gi, '\n');
+  return el.textContent.replace(/\u00a0/g, ' ').trim();
+}
+const VF = { T: (d, k) => T(d, k), W: (d, k) => W(d, k), D: (d, k) => D(d, k), M: (d, k) => M(d, k), P: (d, k, a, b) => P(d, k, a, b), JW: (d, k) => JW(d, k) };
+const untok = (txt, d) => esc(txt).replace(/\{\{([A-Z]+):([^}]+)\}\}/g, (m, f, rest) => VF[f] ? VF[f](d, ...rest.split(':')) : m).replace(/\n/g, '<br>');
+function applyOv(art, ps, ctx) {
+  const ov = (CL()[ctx.scope] || {})[art] || [];
+  const slots = [];
+  ps.forEach((p, i) => { slots.push({o: p, id: String(i)}); p.items.forEach((x, j) => slots.push({o: x, id: `${i}.${j}`})); });
+  // only plain sentences are editable: a paragraph with its own layout (tables, labels, checkboxes) keeps its markup
+  const plain = h => !/<(?!\/?(?:br|b)\b|span class="(?:v|bl)"|\/span>|!--)/i.test(h);
+  slots.forEach(s => s.orig = plain(s.o.h) ? tok(s.o.h) : null);
+  const here = new Set(slots.map(s => s.orig));
+  for (const s of slots) {
+    if (s.orig === null) continue;
+    s.o.meta = {id: s.id, orig: s.orig};
+    const m = ov.find(x => x.orig === s.orig) || ov.find(x => x.i === s.id && !here.has(x.orig));
+    if (!m) continue;
+    s.o.h = untok(m.txt, ctx.d); s.o.gone = m.txt === ''; s.o.edited = true; s.o.stale = m.orig !== s.orig;
+    ctx.stats.push({art, txt: m.txt, stale: s.o.stale});
+  }
+}
 // article = {t, pre, p:[string | {h, items, note, sign}], note}; falsy entries are skipped
 function arts(list) {
-  let n = 0;
+  let n = 0; const ctx = artCtx, edit = ctx && ctx.edit;
   return list.filter(Boolean).map(a => {
+    const ps = (a.p || []).filter(Boolean).map(p => typeof p === 'string' ? { h: p, items: [] } : { ...p, items: (p.items || []).filter(Boolean).map(x => ({ h: x })) });
+    if (ctx) applyOv(a.t, ps, ctx);
+    const live = edit ? ps : ps.filter(p => !p.gone).map(p => ({ ...p, items: p.items.filter(x => !x.gone) }));
+    if (ps.length && !live.length && !a.pre) return '';
     n++;
-    const ps = (a.p || []).filter(Boolean).map(p => typeof p === 'string' ? { h: p } : p);
-    const one = ps.length === 1;
-    const body = ps.map((p, i) => `<p class="pa${one ? ' one' : ''}">${one ? '' : (CIR[i] || `(${i + 1})`) + ' '}${p.h}</p>`
-      + (p.items || []).filter(Boolean).map((x, j) => `<p class="it${one ? ' top' : ''}">${j + 1}.&nbsp;&nbsp;${x}</p>`).join('')
+    const txt = o => {
+      if (!edit || !o.meta) return o.h;
+      const undo = o.edited ? `<button type="button" class="undo" contenteditable="false" data-undo="${ORIGS.length}">원래대로</button>` : '';
+      return `<span class="ed${o.edited ? ' on' : ''}${o.stale ? ' st' : ''}" contenteditable="true" spellcheck="false" data-art="${esc(a.t)}" data-id="${o.meta.id}" data-oi="${ORIGS.push(o.meta.orig) - 1}">${o.gone ? '' : o.h}</span>${undo}`;
+    };
+    const one = live.length === 1;
+    const body = live.map((p, i) => `<p class="pa${one ? ' one' : ''}">${one ? '' : (CIR[i] || `(${i + 1})`) + ' '}${txt(p)}</p>`
+      + p.items.map((x, j) => `<p class="it${one ? ' top' : ''}">${j + 1}.&nbsp;&nbsp;${txt(x)}</p>`).join('')
       + (p.sign ? `<p class="sl">${p.sign}: ${BL} (서명 또는 인)</p>` : '')
       + note(p.note, one)).join('');
     return `<h4><em>제${n}조</em> (${a.t})</h4>${a.pre || ''}${body}${note(a.note, true)}`;
@@ -337,7 +387,13 @@ const PRESET = {
     svcWork: '위탁 업무', svcEdu: false
   }
 };
-const applyPreset = (d, keys) => { const p = PRESET[d.ind] || PRESET.general; keys.forEach(k => { if (k in p) d[k] = p[k]; }); };
+const BUILTIN_IND = [['vet','병원·동물병원'],['academy','학원·교육'],['general','일반 사업장']];
+const customInds = () => store.get('cw.inds', []);
+const indOpts = () => [...BUILTIN_IND, ...customInds().map(x => [x.id, x.name]), ['__new', '＋ 새 업종 추가…']];
+const baseInd = ind => PRESET[ind] ? ind : (customInds().find(x => x.id === ind)?.base || 'general');
+const indName = ind => indOpts().find(o => o[0] === ind)?.[1] || '일반 사업장';
+const presetOf = ind => ({ ...PRESET[baseInd(ind)], ...(store.get('cw.presetEdits', {})[ind] || {}) });
+const applyPreset = (d, keys) => { const p = presetOf(d.ind); keys.forEach(k => { if (k in p) d[k] = p[k]; }); };
 
 /* ================= shared form groups ================= */
 const COMPANY = [{k:'coName', l:'상호'}, {k:'coCeo', l:'대표자'}, {k:'coAddr', l:'주소', w:1}];
@@ -346,7 +402,8 @@ const PERSON = [
   {k:'emAddr', l:'주소', w:1}, {k:'emTel', l:'연락처'}, {k:'emMail', l:'이메일'}
 ];
 const PERSON_B = [{k:'emName', l:'성명'}, {k:'emBirth', l:'생년월일', type:'date'}];
-const IND = {k:'ind', l:'업종 문구', type:'select', opts:[['vet','병원·동물병원'],['academy','학원·교육'],['general','일반 사업장']], def:'general', hint:'바꾸면 업종에 맞는 문구가 다시 채워집니다.', w:1};
+const indBtn = () => '<button type="button" class="mini" data-act="indManage">업종 문구 관리</button>';
+const IND = {k:'ind', l:'업종 문구', type:'select', opts:indOpts, def:'general', hint:'바꾸면 업종에 맞는 문구가 다시 채워집니다. 업종별로 조항을 고치려면 미리보기 위 「조항 편집」을 누르세요.', w:1};
 const SIGNDATE = {k:'signDate', l:'작성일', type:'date', hint:'비우면 "년 월 일" 빈칸'};
 const FIRM = {k:'firm', l:'검토 기관(선택)', hint:'적으면 문서 끝에 "○○이(가) 검토하였습니다" 문구가 들어갑니다.', w:1};
 
@@ -370,7 +427,7 @@ const EMP = {
   id: 'emp', name: '근로계약서',
   presetKeys: ['evalItems', 'holReason', 'record', 'uniformText', 'rules', 'etc'],
   groups: [
-    {t:'기본 설정', f:[IND,
+    {t:'기본 설정', btn:indBtn, f:[IND,
       {k:'size', l:'상시 근로자 수', type:'select', opts:[['5+','5인 이상'],['5-','5인 미만']], def:'5+'},
       {k:'privacy', l:'개인정보·CCTV 동의', type:'bool', def:true}
     ]},
@@ -585,7 +642,7 @@ ${arts([
   ]},
   d.copyright && {t:'저작권', p:['을이 갑에 종사하는 동안 갑의 홈페이지, SNS, 언론사, 오프라인 광고 홍보 등 홍보 및 광고 관련한 콘텐츠나 교재·학습물을 제작하거나 동영상 촬영 등에 협조하였을 경우 이는 업무 수행의 일부로 간주하여 저술물 및 저작물에 대한 일체의 권리는 갑에 귀속됨에 동의한다.'], note:'직원이 홍보 영상·콘텐츠 제작에 협조한 경우 그 권리가 갑에 귀속되도록 하는 조항입니다.'},
   {t:'업무에 관한 사항', p:[
-    `을은 다음과 같은 ${d.ind === 'general' ? '사내 규칙' : '원내 규칙'} 및 근로사항을 성실히 이행하여야 한다. 을은 맡은 바 업무에 적극적인 자세로 임하며 본 계약에 의하여 부과된 업무를 성실하게 수행한다.`,
+    `을은 다음과 같은 ${baseInd(d.ind) === 'general' ? '사내 규칙' : '원내 규칙'} 및 근로사항을 성실히 이행하여야 한다. 을은 맡은 바 업무에 적극적인 자세로 임하며 본 계약에 의하여 부과된 업무를 성실하게 수행한다.`,
     '을은 소정근로일 및 소정근로시간 등을 준수하여야 하며, 정당한 사유나 사전 보고 및 승인 없이 결근하는 경우 이를 무단결근으로 처리한다.',
     '결근, 지각, 조퇴는 사전에 승인을 받는 것을 원칙으로 하며 불가피한 사유로 사전에 승인을 받지 못한 경우에는 당일 업무 개시 전까지 전화, 문자 등 가용한 수단으로 보고하여 사후 승인을 얻어야 하고, 정당한 사유 없이 이를 이행하지 않을 시에는 무단결근으로 확정한다.',
     ...lines(d.rules).map(esc)
@@ -601,7 +658,7 @@ const NCN = {
   id: 'ncn', name: '비밀유지·경업금지',
   presetKeys: ['secrets', 'core', 'ncBiz', 'ncTarget'],
   groups: [
-    {t:'기본 설정', f:[IND,
+    {t:'기본 설정', btn:indBtn, f:[IND,
       {k:'parts', l:'포함할 약정', type:'select', opts:[['both','비밀유지서약서 및 경업금지약정서'],['nda','비밀유지서약서만'],['nc','경업금지약정서만']], def:'both', w:1}
     ]},
     {t:'갑 (사용자)', company:1, f:COMPANY},
@@ -704,7 +761,7 @@ const SVC = {
   id: 'svc', name: '업무용역계약서',
   presetKeys: ['svcWork', 'svcEdu'],
   groups: [
-    {t:'기본 설정', f:[IND, {k:'privacy', l:'개인정보 수집·이용 동의', type:'bool', def:true, w:1}]},
+    {t:'기본 설정', btn:indBtn, f:[IND, {k:'privacy', l:'개인정보 수집·이용 동의', type:'bool', def:true, w:1}]},
     {t:'갑 (위탁자)', company:1, f:COMPANY},
     {t:'을 (수탁자)', f:PERSON},
     {t:'계약기간 · 업무', f:[
@@ -1266,6 +1323,7 @@ ${conf.length ? `<h3 class="sec">확인 부탁드릴 사항</h3>${conf.map((l, i
 };
 
 const TYPES = [EMP, NCN, SVC, AGR, CONSOL, LEAVE, REJECT, EVAL, REVIEW];
+TYPES.forEach(t => t.clauses = /\barts\(/.test(t.render.toString()));
 
 /* ================= state ================= */
 const COMPANY_KEYS = COMPANY.map(f => f.k);
@@ -1297,7 +1355,7 @@ function fieldHTML(f, d) {
   const label = esc(evalv(f.l, d)); const hint = f.hint ? `<small>${esc(f.hint)}</small>` : '';
   const cls = `f${f.w ? ' w' : ''}`;
   if (f.type === 'bool') return `<div class="${cls}"><label class="chk"><input type="checkbox" id="${id}" data-k="${f.k}" data-bool="1"${v ? ' checked' : ''}>${label}</label>${hint}</div>`;
-  if (f.type === 'select') return `<label class="${cls}"><span>${label}</span><select id="${id}" data-k="${f.k}">${f.opts.map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${hint}</label>`;
+  if (f.type === 'select') return `<label class="${cls}"><span>${label}</span><select id="${id}" data-k="${f.k}">${evalv(f.opts, d).map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${hint}</label>`;
   if (f.type === 'textarea') return `<label class="${cls}"><span>${label}</span><textarea id="${id}" data-k="${f.k}" rows="${Math.min(10, Math.max(3, lines(v).length + 1))}">${esc(v)}</textarea>${hint}</label>`;
   const isNum = f.type === 'number';
   const shown = isNum && v && !f.dec ? won(num(v)) : v;
@@ -1314,9 +1372,25 @@ function drawPreview() {
   const d = data(); const t = cur();
   showNotes = state.notes !== false;
   $('notes').checked = showNotes;
+  const scope = `${state.cur}|${'ind' in d ? d.ind : 'all'}`;
+  const editing = !!(state.editing && t.clauses);
+  ORIGS = []; artCtx = { scope, d, edit: editing, stats: [] };
   $('paper').innerHTML = t.render(d);
+  const stats = artCtx.stats; artCtx = null;
+  $('paper').classList.toggle('editing', editing);
+  $('paper').querySelectorAll('.ed .v').forEach(v => v.contentEditable = 'false');
+  $('bEdit').hidden = !t.clauses; $('bEdit').setAttribute('aria-pressed', editing);
+  const where = 'ind' in d ? `「${esc(indName(d.ind))}」 업종의 모든 ${esc(t.name)}` : `모든 ${esc(t.name)}`;
+  $('edBar').hidden = !editing;
+  if (editing) $('edBar').innerHTML = `<div><b>조항 편집 중</b> — 점선 문단을 눌러 고치면 ${where}에 적용됩니다. 파란 칸은 입력값이라 그대로 두면 자동으로 채워져요. 문단을 모두 지우면 그 문단이 빠집니다.</div><button type="button" class="btn" data-act="editOff">편집 끝내기</button>`;
   $('pvTitle').textContent = t.name + ' 미리보기';
   const c = t.checks(d);
+  if (stats.length) {
+    c.push(['', `${'ind' in d ? indName(d.ind) + ' 업종에서' : '이 서류에서'} 고친 문단 ${stats.length}개가 적용됐어요.`]);
+    const st = stats.filter(x => x.stale).length;
+    if (st) c.push(['w', `고친 문단 ${st}개는 원래 문구가 그 뒤 바뀌었어요. 「조항 편집」에서 주황색 문단을 확인하세요.`]);
+    for (const x of stats) for (const [re, msg] of RV_RISK) if (re.test(x.txt)) c.push(['w', `고친 문구(${x.art}): ${msg}`]);
+  }
   const warn = c.filter(x => x[0] === 'w').length;
   $('checks').innerHTML = `<h3>${warn ? `확인할 점 ${warn}개` : '법적 점검'}</h3><ul>${c.map(([w, s]) => `<li class="${w}">${esc(s)}</li>`).join('') || '<li>특이사항 없음</li>'}</ul>`;
   for (const k of ['_calc', '_score']) { const el = $(`f_${state.cur}_${k}`); if (el) el.outerHTML = fieldHTML({k, type: k === '_calc' ? 'calc' : 'score'}, d); }
@@ -1324,6 +1398,7 @@ function drawPreview() {
 function onInput(e) {
   const el = e.target; const k = el.dataset.k; if (!k) return;
   const d = data();
+  if (k === 'ind' && el.value === '__new') { if (e.type === 'change') { el.value = d.ind; newIndDialog(); } return; }
   if (el.dataset.bool) d[k] = el.checked;
   else if (el.dataset.num) { const raw = el.value.replace(el.dataset.dec ? /[^\d.]/g : /[^\d]/g, ''); d[k] = raw; if (e.type === 'change' && !el.dataset.dec) el.value = raw ? won(+raw) : ''; }
   else d[k] = el.value;
@@ -1380,6 +1455,7 @@ const docHTML = () => `<html xmlns:o="urn:schemas-microsoft-com:office:office" x
 let dl = null;
 window.claude?.use?.('downloads').then(x => dl = x).catch(() => {});
 async function saveWord() {
+  exitEdit();
   const name = fileName() + '.doc';
   const blob = new Blob(['\ufeff', docHTML()], { type: 'application/msword' });
   if (dl) { try { await dl.save({ filename: name, data: blob }); toast('Word 파일을 저장했어요'); } catch { toast('저장이 취소되었어요'); } return; }
@@ -1390,6 +1466,7 @@ async function saveWord() {
   } catch { toast('이 화면에서는 저장할 수 없어요. "복사" 후 Word에 붙여 넣으세요'); }
 }
 async function copyDoc() {
+  exitEdit();
   const html = docHTML(); const text = $('paper').innerText;
   try {
     if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
@@ -1397,7 +1474,7 @@ async function copyDoc() {
     toast('복사했어요. Word·한글에 붙여 넣으면 서식이 유지됩니다');
   } catch { try { await navigator.clipboard.writeText(text); toast('텍스트로 복사했어요'); } catch { toast('복사가 막혀 있어요'); } }
 }
-function printDoc() { try { window.print(); } catch {} setTimeout(() => toast('인쇄 창이 안 뜨면 "Word 받기"로 저장해 인쇄하세요'), 600); }
+function printDoc() { exitEdit(); try { window.print(); } catch {} setTimeout(() => toast('인쇄 창이 안 뜨면 "Word 받기"로 저장해 인쇄하세요'), 600); }
 function saveDraft() {
   const drafts = store.get('cw.drafts', []); const t = new Date(); const d = data();
   const label = `${cur().name} · ${val(d,'emName') || val(d,'bName') || val(d,'aName') || val(d,'toOrg') || '이름 없음'}`;
@@ -1428,6 +1505,7 @@ $('form').addEventListener('click', e => {
     if (act === 'addItem') $(`f_review_${rk(n, 'title')}`)?.focus();
     return;
   }
+  if (act === 'indManage') { indManage(); return; }
   if (act !== 'saveCo') return;
   const d = data(); const co = {}; COMPANY_KEYS.forEach(k => co[k] = d[k] || '');
   if (store.set('cw.company', co)) {
@@ -1436,6 +1514,66 @@ $('form').addEventListener('click', e => {
   } else toast('이 브라우저는 저장을 막고 있어요');
 });
 $('tabs').addEventListener('click', e => { const id = e.target.dataset.tab; if (id) switchTab(id); });
+const clScope = () => { const d = data(); return `${state.cur}|${'ind' in d ? d.ind : 'all'}`; };
+function saveClause(el) {
+  const c = el.cloneNode(true);
+  c.querySelectorAll('.v').forEach(v => v.replaceWith(`{{${v.dataset.v}}}`));
+  c.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+  c.querySelectorAll('div,p').forEach(b => b.prepend('\n'));
+  const txt = c.textContent.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+  const orig = ORIGS[+el.dataset.oi], art = el.dataset.art, id = el.dataset.id;
+  const all = CL(), sc = all[clScope()] ||= {};
+  const list = (sc[art] || []).filter(x => x.orig !== orig && x.i !== id);
+  if (txt !== orig) list.push({ i: id, orig, txt });
+  if (list.length) sc[art] = list; else delete sc[art];
+  if (!Object.keys(sc).length) delete all[clScope()];
+  if (!store.set('cw.clauses', all)) toast('이 브라우저는 저장을 막고 있어요');
+}
+let skipSave = false;
+$('paper').addEventListener('focusout', e => {
+  const el = e.target.closest?.('.ed'); if (!el) return;
+  if (!skipSave) saveClause(el);
+  skipSave = false;
+  setTimeout(() => { if (!document.activeElement?.closest?.('.ed')) drawPreview(); }, 0);
+});
+$('paper').addEventListener('keydown', e => {
+  const el = e.target.closest?.('.ed'); if (!el) return;
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); }
+  if (e.key === 'Escape') { skipSave = true; el.blur(); }
+});
+$('paper').addEventListener('paste', e => {
+  if (!e.target.closest?.('.ed')) return;
+  e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData?.getData('text/plain') || '').replace(/\r/g, ''));
+});
+$('paper').addEventListener('click', e => {
+  const u = e.target.dataset?.undo; if (u === undefined) return;
+  const orig = ORIGS[+u], all = CL(), sc = all[clScope()] || {};
+  for (const art in sc) { sc[art] = sc[art].filter(x => x.orig !== orig); if (!sc[art].length) delete sc[art]; }
+  store.set('cw.clauses', all); drawPreview(); toast('원래 문구로 되돌렸어요');
+});
+$('edBar').addEventListener('click', e => { if (e.target.dataset.act === 'editOff') { state.editing = false; drawPreview(); } });
+$('bEdit').onclick = () => { state.editing = !state.editing; drawPreview(); if (state.editing) toast('점선 문단을 눌러 고치세요'); };
+const exitEdit = () => { if (state.editing) { state.editing = false; drawPreview(); } };
+
+/* ---- industries: add, manage, save wording as the industry default ---- */
+function newIndDialog() {
+  dialog('새 업종 추가', `<div class="grid" style="grid-template-columns:1fr"><label class="f"><span>업종 이름</span><input type="text" id="niName" placeholder="예) 식품 제조, 필라테스, 영업"></label>
+<label class="f"><span>처음 문구를 가져올 업종</span><select id="niBase">${BUILTIN_IND.map(([a, b]) => `<option value="${a}"${a === 'general' ? ' selected' : ''}>${b}</option>`).join('')}</select><small>나중에 「조항 편집」으로 이 업종만의 문구를 고칠 수 있어요.</small></label></div>
+<div class="bar" style="margin:12px 0 0"><button type="button" class="btn pri" data-newind="1">만들기</button></div>`);
+  setTimeout(() => $('niName')?.focus(), 50);
+}
+function indManage() {
+  const d = data(), ind = d.ind, all = CL(), t = cur();
+  const rows = TYPES.filter(x => x.clauses).map(x => { const sc = all[`${x.id}|${ind}`]; const n = sc ? Object.values(sc).reduce((a, l) => a + l.length, 0) : 0;
+    return n ? `<div class="ditem"><span>${esc(x.name)}<small>고친 문단 ${n}개</small></span><button class="btn" data-resetcl="${esc(x.id + '|' + ind)}">모두 되돌리기</button></div>` : ''; }).join('');
+  const pe = (store.get('cw.presetEdits', {})[ind]) || {};
+  const custom = customInds().some(x => x.id === ind);
+  dialog(`업종 문구 관리 · ${indName(ind)}`, `<p class="note">미리보기 위 「조항 편집」을 켜고 점선 문단을 고치면, 이 업종으로 만드는 같은 종류의 서류에 계속 적용됩니다. 이 브라우저에만 저장돼요.</p>
+<div class="dlist">${rows || '<p class="note">아직 이 업종에서 고친 조항이 없어요.</p>'}</div>
+${t.presetKeys ? `<p class="note" style="margin-top:14px">입력란의 업종 문구(${t.presetKeys.length}개 항목: 업무 규칙, 비밀정보 목록 등)를 지금 내용 그대로 이 업종의 기본값으로 저장할 수 있어요.</p>
+<div class="bar"><button class="btn pri" data-savepreset="1">지금 입력란 문구를 기본값으로</button>${t.presetKeys.some(k => k in pe) ? '<button class="btn" data-resetpreset="1">기본값 되돌리기</button>' : ''}</div>` : ''}
+${custom ? `<div class="bar" style="margin-top:14px"><button class="btn" data-delind="1">이 업종 삭제</button></div>` : ''}`);
+}
 $('tabs').addEventListener('keydown', e => {
   if (!/Arrow(Left|Right)/.test(e.key)) return;
   const i = TYPES.findIndex(t => t.id === state.cur) + (e.key === 'ArrowRight' ? 1 : -1);
@@ -1453,7 +1591,32 @@ $('vForm').onclick = () => setView('form');
 $('vPrev').onclick = () => setView('preview');
 $('dlgX').onclick = () => $('dlg').close();
 $('dlgB').addEventListener('click', e => {
-  const o = e.target.dataset.open, del = e.target.dataset.del;
+  const ds = e.target.dataset;
+  if (ds.newind) {
+    const name = $('niName').value.trim(); if (!name) { $('niName').focus(); return; }
+    const id = 'c' + Date.now().toString(36);
+    if (!store.set('cw.inds', [...customInds(), { id, name, base: $('niBase').value }])) { toast('이 브라우저는 저장을 막고 있어요'); return; }
+    const d = data(); d.ind = id; if (cur().presetKeys) applyPreset(d, cur().presetKeys);
+    $('dlg').close(); drawForm(); drawPreview(); toast(`「${name}」 업종을 만들었어요`); return;
+  }
+  if (ds.resetcl) { const all = CL(); delete all[ds.resetcl]; store.set('cw.clauses', all); drawPreview(); indManage(); toast('고친 조항을 모두 되돌렸어요'); return; }
+  if (ds.savepreset || ds.resetpreset) {
+    const d = data(), pe = store.get('cw.presetEdits', {}), mine = pe[d.ind] ||= {};
+    cur().presetKeys.forEach(k => { if (ds.savepreset) mine[k] = d[k]; else delete mine[k]; });
+    if (!Object.keys(mine).length) delete pe[d.ind];
+    store.set('cw.presetEdits', pe);
+    if (ds.resetpreset) { applyPreset(d, cur().presetKeys); drawForm(); drawPreview(); }
+    indManage(); toast(ds.savepreset ? '이 업종의 기본 문구로 저장했어요' : '기본 문구로 되돌렸어요'); return;
+  }
+  if (ds.delind) {
+    const d = data(), id = d.ind, base = baseInd(id);
+    store.set('cw.inds', customInds().filter(x => x.id !== id));
+    const all = CL(); for (const k in all) if (k.endsWith('|' + id)) delete all[k]; store.set('cw.clauses', all);
+    const pe = store.get('cw.presetEdits', {}); delete pe[id]; store.set('cw.presetEdits', pe);
+    for (const k in state.data) if (state.data[k].ind === id) state.data[k].ind = base;
+    $('dlg').close(); drawForm(); drawPreview(); toast('업종을 삭제했어요'); return;
+  }
+  const o = ds.open, del = ds.del;
   const drafts = store.get('cw.drafts', []);
   if (o) { const x = drafts.find(z => String(z.id) === o); if (x) { state.data[x.type] = Object.assign(defaults(TYPES.find(t => t.id === x.type)), x.data); $('dlg').close(); switchTab(x.type); toast('초안을 불러왔어요'); } }
   if (del) { store.set('cw.drafts', drafts.filter(z => String(z.id) !== del)); loadDrafts(); }
