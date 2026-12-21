@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>내 서류함</title>
-<meta name="claude:search" content="위촉장, 자격증, 증명서, 계약서 같은 개인 서류를 사진이나 PDF를 끌어다 놓기만 하면 바로 보관하고, Claude가 내용을 읽어 이름·기관·날짜·요약을 자동으로 채워 주며, 필요할 때 찾아 보는 서류함 미니앱. 분류와 검색으로 찾고, 미리보기로 열어 보고, 원본 파일을 내려받을 수 있다. 문서 보관함, 전자 서류철, 파일 금고와 비슷하다.">
+<meta name="claude:search" content="위촉장, 자격증, 증명서, 계약서 같은 개인 서류를 사진이나 PDF를 끌어다 놓기만 하면 바로 보관하고, Claude가 내용을 읽어 이름·기관·날짜·요약을 자동으로 채워 주며, 필요할 때 찾아 보는 서류함 미니앱. 분류와 검색으로 찾고, 미리보기로 열어 보고, 여러 개를 체크해 PDF 하나로 합쳐 받고, 원본 파일을 내려받을 수 있다. 문서 보관함, 전자 서류철, 파일 금고와 비슷하다.">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#eef0f3);--mut:light-dark(#5d636d,#a3a9b3);--line:light-dark(#d9dce1,#2c3038);--card:light-dark(#f4f5f7,#1b1e23);--band:#1f3fa8;--red:#d2232a}
@@ -31,6 +31,20 @@ input,select,textarea{font:16px "Gothic A1",sans-serif;padding:10px 12px;border:
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 12px}
 .chips button{flex:none;border-radius:999px;border-color:var(--line);min-height:38px;font-weight:400}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+#selbar{position:sticky;bottom:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-radius:14px 14px 0 0;margin:0 16px}
+#selbar>div{flex:1 1 220px;display:grid;gap:2px}
+#selN{font-weight:700}
+#mErr{font-size:14px;margin:0;opacity:.9}
+#selbar button,#selbar .btn{border-color:var(--bg);background:transparent;color:var(--bg)}
+#selbar .pri{background:var(--red);border-color:var(--red);color:#fff}
+#selbar button:disabled{opacity:.5;cursor:default}
+.card{position:relative;display:flex;min-height:0}
+.card .doc{flex:1}
+.card.on .doc{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.ck{position:absolute;top:8px;left:8px;z-index:2;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.ck input{appearance:none;width:30px;height:30px;min-height:0;padding:0;margin:0;border:2px solid #fff;border-radius:8px;background:#0006;box-shadow:0 1px 4px #0005;cursor:pointer;grid-area:1/1}
+.ck input:checked{background:var(--red);border-color:var(--red)}
+.ck span{grid-area:1/1;color:#fff;font-weight:800;font-size:15px;pointer-events:none}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px;padding:8px 16px 40px}
 .doc{border:2px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:start;padding:0;font-weight:400;min-height:0}
 .doc:hover{border-color:var(--ink)}
@@ -89,6 +103,9 @@ details pre{white-space:pre-wrap;font:14px/1.6 "Gothic A1",sans-serif;margin:10p
   <p class="hint" id="hint"><b>파일을 이 화면 아무 곳에나 끌어다 놓으면 바로 저장돼요.</b> PDF·사진은 Claude가 읽고 이름, 기관, 날짜, 요약을 알아서 채워요.</p>
   <p id="status">불러오는 중…</p>
   <div id="grid"></div>
+  <div id="selbar" hidden><div><span id="selN"></span><p id="mErr" role="status"></p></div>
+    <button type="button" id="allSel">보이는 것 모두 선택</button><button type="button" id="clearSel" hidden>선택 해제</button>
+    <a class="btn" id="mOpen" target="_blank" rel="noopener" hidden>합친 PDF 열기</a><button type="button" class="pri" id="mergeBtn" disabled>PDF로 합쳐 받기</button></div>
 </div>
 
 <div id="over">여기에 놓으면 바로 저장돼요<span>PDF·사진 여러 개도 한 번에</span></div>
@@ -142,7 +159,7 @@ const size=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024
 const okType=f=>/^image\/|^application\/pdf$/.test(f.type)||/\.pdf$/i.test(f.name);
 const isPdf=d=>/pdf/.test(d.type||'')||/\.pdf$/i.test(d.fileName||'');
 let db=null,assets=null,downloads=null,sample=null,col=null,docs=[],cat='전체',cur=null,editing=null,busy=false;
-const queue=[];let working=false;const live=new Set();
+const queue=[];let working=false;const live=new Set();let sel=[];
 
 $('fCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
 const setStatus=t=>$('status').textContent=t;
@@ -166,12 +183,64 @@ function render(){
   if(!docs.length){$('grid').innerHTML=db?`<div class="empty"><b>아직 보관한 서류가 없어요</b>위촉장 PDF나 사진을 이 화면에 끌어다 놓아 보세요.</div>`:'';return}
   if(!v.length){$('grid').innerHTML=`<div class="empty"><b>찾는 서류가 없어요</b>검색어나 분류를 바꿔 보세요.</div>`;return}
   $('grid').innerHTML=v.map(d=>{
-    const th=d.thumb||(/^image\//.test(d.type||'')?d.asset:null);
-    return `<button type="button" class="doc" data-id="${esc(d.id)}">
+    const th=d.thumb||(/^image\//.test(d.type||'')?d.asset:null),k=sel.indexOf(d.id);
+    return `<div class="card${k>=0?' on':''}"><label class="ck" title="병합할 서류로 선택"><input type="checkbox" data-sel="${esc(d.id)}" ${k>=0?'checked':''} aria-label="${esc(d.title)} 선택"><span>${k>=0?k+1:''}</span></label><button type="button" class="doc" data-id="${esc(d.id)}">
     <div class="thumb">${th?`<img src="/_blob/${esc(th)}" alt="" loading="lazy">`:`<span class="pdf">PDF</span>`}</div>
     <div class="meta"><span class="tag">${esc(d.cat||'기타')}</span><strong>${esc(d.title)}</strong>
-    <small>${esc([d.org,d.issued&&('발급 '+fmtD(d.issued))].filter(Boolean).join(' · '))}</small><small>${stTxt(d)||expTxt(d)}${Array.isArray(d.pages)&&d.pageCount>1&&!stTxt(d)?` · ${range(d.pages)}`:''}</small></div></button>`}).join('');
+    <small>${esc([d.org,d.issued&&('발급 '+fmtD(d.issued))].filter(Boolean).join(' · '))}</small><small>${stTxt(d)||expTxt(d)}${Array.isArray(d.pages)&&d.pageCount>1&&!stTxt(d)?` · ${range(d.pages)}`:''}</small></div></button></div>`}).join('');
+  selBar(v);
 }
+
+/* ---------- select & merge ---------- */
+function selBar(v){
+  sel=sel.filter(id=>docs.some(d=>d.id===id));
+  const bar=$('selbar');bar.hidden=!docs.length;
+  $('selN').textContent=sel.length?`${sel.length}개 선택 · 고른 순서대로 합쳐요`:'서류를 체크하면 PDF 하나로 합쳐 받을 수 있어요';
+  $('mergeBtn').disabled=!sel.length||merging;$('clearSel').hidden=!sel.length;
+  $('allSel').dataset.ids=v.map(d=>d.id).join(',');
+  $('allSel').textContent=v.length&&v.every(d=>sel.includes(d.id))?'보이는 것 해제':'보이는 것 모두 선택';
+}
+let libP=null,merging=false;
+function pdfLib(){if(!libP)libP=loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js').then(()=>window.PDFLib).catch(e=>{libP=null;throw e});return libP}
+async function toJpeg(blob){const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0);return new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
+async function merge(){
+  if(merging||!sel.length)return;merging=true;$('mergeBtn').disabled=true;$('mErr').textContent='';
+  const btn=$('mergeBtn'),old=btn.textContent;
+  try{
+    const {PDFDocument}=await pdfLib();
+    const out=await PDFDocument.create(),cache={};
+    const list=sel.map(id=>docs.find(d=>d.id===id)).filter(Boolean);
+    for(let i=0;i<list.length;i++){
+      const d=list[i];btn.textContent=`합치는 중 ${i+1}/${list.length}`;
+      cache[d.asset]??=await (await fetch('/_blob/'+d.asset)).blob();
+      const b=cache[d.asset];
+      if(isPdf(d)){
+        const src=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true});
+        const n=src.getPageCount();
+        const idx=(Array.isArray(d.pages)&&d.pages.length?d.pages:Array.from({length:n},(_,k)=>k+1)).map(x=>x-1).filter(x=>x>=0&&x<n);
+        (await out.copyPages(src,idx)).forEach(p=>out.addPage(p));
+      }else{
+        const png=/png/.test(b.type),img=png?await out.embedPng(await b.arrayBuffer()):await out.embedJpg(await (/jpe?g/.test(b.type)?b:await toJpeg(b)).arrayBuffer());
+        const W=595.28,H=841.89,M=28,s=Math.min((W-2*M)/img.width,(H-2*M)/img.height);
+        const pg=out.addPage([W,H]);pg.drawImage(img,{x:(W-img.width*s)/2,y:(H-img.height*s)/2,width:img.width*s,height:img.height*s});
+      }
+    }
+    out.setTitle('서류 모음');
+    const bytes=await out.save(),blob=new Blob([bytes],{type:'application/pdf'});
+    const t=new Date(),name=`서류모음_${t.getFullYear()}${String(t.getMonth()+1).padStart(2,'0')}${String(t.getDate()).padStart(2,'0')}.pdf`;
+    btn.textContent='저장하는 중…';
+    let saved=false;
+    if(downloads){try{await downloads.save({filename:name,data:blob});saved=true}catch(e){}}
+    const a=$('mOpen');if(a.href)URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(blob);a.hidden=false;
+    $('mErr').textContent=saved?`${list.length}개 서류, ${out.getPageCount()}쪽을 합쳐 저장했어요.`:`${out.getPageCount()}쪽으로 합쳤어요. 저장 창이 뜨지 않았다면 "합친 PDF 열기"로 열어서 저장하세요.`;
+  }catch(e){$('mErr').textContent='합치지 못했어요: '+(e?.message||e)}
+  finally{merging=false;btn.textContent=old;selBar(currentView())}
+}
+const currentView=()=>{const ids=$('allSel').dataset.ids;return ids?ids.split(',').map(id=>docs.find(d=>d.id===id)).filter(Boolean):[]};
+$('mergeBtn').addEventListener('click',merge);
+$('clearSel').addEventListener('click',()=>{sel=[];$('mOpen').hidden=true;$('mErr').textContent='';render()});
+$('allSel').addEventListener('click',()=>{const ids=($('allSel').dataset.ids||'').split(',').filter(Boolean);if(ids.length&&ids.every(i=>sel.includes(i)))sel=sel.filter(i=>!ids.includes(i));else ids.forEach(i=>sel.includes(i)||sel.push(i));render()});
+$('grid').addEventListener('change',e=>{const c=e.target.closest('[data-sel]');if(!c)return;const id=c.dataset.sel;sel=c.checked?[...sel.filter(x=>x!==id),id]:sel.filter(x=>x!==id);render()});
 
 /* ---------- PDF reading (pdf.js, loaded on first use) ---------- */
 let pdfjsP=null;
