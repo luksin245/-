@@ -1554,16 +1554,167 @@ function docBody() {
 const docHTML = () => `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(cur().name)}</title><style>${DOC_CSS}</style></head><body>${docBody()}</body></html>`;
 let dl = null;
 window.claude?.use?.('downloads').then(x => dl = x).catch(() => {});
-async function saveWord() {
-  exitEdit();
-  const name = fileName() + '.doc';
-  const blob = new Blob(['\ufeff', docHTML()], { type: 'application/msword' });
-  if (dl) { try { await dl.save({ filename: name, data: blob }); toast('Word 파일을 저장했어요'); } catch { toast('저장이 취소되었어요'); } return; }
+/* ---- .docx export: the preview's DOM turned into WordprocessingML, zipped without compression ----
+   (claude.ai only lets a page save allow-listed types, and the old HTML-as-.doc trick is not one of them) */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const size = central.reduce((a, x) => a + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MAROON = '7A1414';
+function wRun(text, f) {
+  const pr = (f.b ? '<w:b/>' : '') + (f.u ? '<w:u w:val="single"/>' : '') + (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.sz ? `<w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>` : '') + (f.sp ? `<w:spacing w:val="${f.sp}"/>` : '');
+  return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}<w:t xml:space="preserve">${xe(text)}</w:t></w:r>`;
+}
+function wInline(node, f, out) {
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' '); if (t) out.push(wRun(t, f)); continue; }
+    if (n.nodeType !== 1) continue;
+    const tag = n.tagName, cl = n.classList;
+    if (tag === 'BR') { out.push('<w:r><w:br/></w:r>'); continue; }
+    if (tag === 'BUTTON') continue;
+    if (cl.contains('bl')) { out.push(wRun('\u00a0'.repeat(14), { ...f, u: 1 })); continue; }
+    const g = { ...f };
+    if (tag === 'B' || tag === 'STRONG') g.b = 1;
+    if (tag === 'U') g.u = 1;
+    if (tag === 'SMALL') g.sz = 18;
+    if (tag === 'EM') { g.color = MAROON; }
+    if (cl.contains('tg')) { g.b = 1; g.sz = 17; g.color = cl.contains('ok') ? '16794A' : cl.contains('mid') ? 'A35A00' : cl.contains('no') ? 'C2310D' : '555555'; out.push(wRun('[', g)); wInline(n, g, out); out.push(wRun(']', g)); continue; }
+    wInline(n, g, out);
+  }
+  return out;
+}
+const BLOCK = new Set(['P', 'H2', 'H3', 'H4', 'DIV', 'TABLE', 'UL', 'OL', 'ARTICLE', 'SECTION']);
+function wPara(el, f = {}, ppr = '') {
+  const cl = el.classList || { contains: () => false };
+  let p = ppr, rf = { ...f };
+  const ta = el.style?.textAlign;
+  if (el.tagName === 'H2') { p += '<w:jc w:val="center"/><w:spacing w:after="240"/>'; rf = { ...rf, b: 1, sz: cl.contains('long') ? 34 : 40, color: MAROON, sp: cl.contains('long') ? 40 : 80 }; }
+  else if (el.tagName === 'H3') { p += '<w:spacing w:before="200" w:after="60"/>' + (cl.contains('sec') ? `<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="${MAROON}"/></w:pBdr>` : ''); rf = { ...rf, b: 1, sz: cl.contains('sec') ? 23 : 21, color: cl.contains('sec') ? MAROON : rf.color }; }
+  else if (el.tagName === 'H4') { p += '<w:keepNext/><w:spacing w:before="240" w:after="80"/>'; rf = { ...rf, b: 1, sz: 22 }; }
+  if (cl.contains('kick')) { p += '<w:jc w:val="center"/>'; rf = { ...rf, b: 1, sz: 16, color: MAROON, sp: 60 }; }
+  if (cl.contains('pa') && !cl.contains('one')) p += '<w:ind w:left="340" w:hanging="340"/>';
+  if (cl.contains('it')) p += cl.contains('top') ? '<w:ind w:left="320" w:hanging="320"/>' : '<w:ind w:left="680" w:hanging="320"/>';
+  if (cl.contains('nt')) { p += '<w:shd w:val="clear" w:color="auto" w:fill="FFF3CD"/>' + (cl.contains('top') ? '' : '<w:ind w:left="340"/>'); rf = { ...rf, color: 'E00000', sz: 19 }; }
+  if (cl.contains('sl') || ta === 'right') p += '<w:jc w:val="right"/>';
+  if (cl.contains('dt') || ta === 'center') p += '<w:jc w:val="center"/>';
+  if (cl.contains('cf') || cl.contains('box')) { const c = cl.contains('new') ? `<w:left w:val="single" w:sz="18" w:space="6" w:color="${MAROON}"/>` : '<w:top w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/><w:left w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/><w:right w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/>'; p += `<w:pBdr>${c}</w:pBdr>` + (cl.contains('old') ? '<w:shd w:val="clear" w:color="auto" w:fill="F6F6F6"/>' : ''); if (cl.contains('cf')) p += '<w:jc w:val="center"/><w:spacing w:before="300" w:after="200"/>'; }
+  if (cl.contains('foot')) rf = { ...rf, sz: 17, color: '555555' };
+  const runs = wInline(el, rf, []).join('');
+  return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${runs}</w:p>`;
+}
+// children of a container: consecutive inline nodes make one paragraph, block elements convert on their own
+function wBlocks(el, f = {}, ppr = '') {
+  const out = []; let buf = null;
+  const flush = () => { if (buf && buf.childNodes.length && buf.textContent.trim() !== '' || buf?.querySelector?.('br,.bl')) out.push(wPara(buf, f, ppr)); buf = null; };
+  for (const n of el.childNodes) {
+    if (n.nodeType === 1 && BLOCK.has(n.tagName)) { flush(); out.push(wBlock(n, f)); }
+    else if (n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())) { (buf ||= document.createElement('p')).appendChild(n.cloneNode(true)); }
+  }
+  flush();
+  return out.join('');
+}
+function wBlock(el, f = {}) {
+  const tag = el.tagName, cl = el.classList;
+  if (tag === 'TABLE') return wTable(el, f);
+  if (tag === 'DIV' && cl.contains('sg')) {          // signature grid: two borderless columns
+    const cells = [...el.children].map(c => `<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>${wBlocks(c, f) || '<w:p/>'}</w:tc>`).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="5045"/><w:gridCol w:w="5045"/></w:tblGrid><w:tr>${cells}</w:tr></w:tbl><w:p/>`;
+  }
+  if (tag === 'DIV' && cl.contains('pb')) return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + wBlocks(el, f);
+  if (tag === 'DIV' && !cl.contains('cf') && !cl.contains('box')) return wBlocks(el, f);
+  if (tag === 'P' && el.closest('.sg')) { return `<w:p>${wInline(el, f, []).join('')}</w:p>`; }
+  if (tag === 'B' && el.closest('.sg')) return `<w:p>${wRun(el.textContent, { ...f, b: 1, color: MAROON })}</w:p>`;
+  return wPara(el, f);
+}
+function wTable(t, f) {
+  const plain = /border:\s*0/.test(t.getAttribute('style') || '');
+  const rows = [...t.rows], grid = [];               // grid[r][c] = {cell, cs, rs, cont}
+  rows.forEach((tr, r) => {
+    grid[r] ||= []; let c = 0;
+    for (const cell of tr.cells) {
+      while (grid[r][c]) c++;
+      const cs = cell.colSpan || 1, rs = cell.rowSpan || 1;
+      for (let i = 0; i < rs; i++) { grid[r + i] ||= []; for (let j = 0; j < cs; j++) grid[r + i][c + j] = i === 0 && j === 0 ? { cell, cs, rs } : { cont: i > 0 && j === 0, skip: j > 0, cs, rs: i }; }
+      c += cs;
+    }
+  });
+  const ncol = Math.max(1, ...grid.map(r => r.length));
+  const total = 10090, tw = t.getBoundingClientRect().width || 1, cols = Array(ncol).fill(0);
+  grid.forEach(row => row.forEach((g, c) => { if (g && g.cell && g.cs === 1 && !cols[c]) cols[c] = g.cell.getBoundingClientRect().width; }));
+  const known = cols.reduce((a, x) => a + x, 0), miss = cols.filter(x => !x).length;
+  const colW = cols.map(x => Math.round(total * (x || Math.max(tw - known, 0) / Math.max(miss, 1) || tw / ncol) / tw));
+  const bd = plain ? '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>'
+    : '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="BBBBBB"/>`).join('') + '</w:tblBorders>';
+  const body = grid.map(row => {
+    const tcs = [];
+    for (let c = 0; c < ncol; c++) {
+      const g = row[c];
+      if (!g) { tcs.push('<w:tc><w:p/></w:tc>'); continue; }
+      if (g.skip) continue;
+      if (g.cont) { tcs.push(`<w:tc><w:tcPr>${g.cs > 1 ? `<w:gridSpan w:val="${g.cs}"/>` : ''}<w:vMerge/></w:tcPr><w:p/></w:tc>`); continue; }
+      const cell = g.cell, th = cell.tagName === 'TH';
+      let span = 0; for (let j = 0; j < g.cs; j++) span += colW[c + j] || 0;
+      let pr = `<w:tcW w:w="${span}" w:type="dxa"/>` + (g.cs > 1 ? `<w:gridSpan w:val="${g.cs}"/>` : '') + (g.rs > 1 ? '<w:vMerge w:val="restart"/>' : '') + '<w:vAlign w:val="center"/>';
+      if (th && !plain) pr += '<w:shd w:val="clear" w:color="auto" w:fill="F6F4F2"/>';
+      const ta = cell.style.textAlign || (th || t.classList.contains('c') ? 'center' : '');
+      const jc = ta === 'center' ? '<w:jc w:val="center"/>' : ta === 'right' ? '<w:jc w:val="right"/>' : '';
+      let inner = wBlocks(cell, th ? { ...f, b: 1 } : f, jc);
+      if (!inner || /<\/w:tbl>$/.test(inner)) inner += '<w:p/>';
+      tcs.push(`<w:tc><w:tcPr>${pr}</w:tcPr>${inner}</w:tc>`);
+    }
+    return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${tcs.join('')}</w:tr>`;
+  }).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${bd}<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${colW.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${body}</w:tbl><w:p><w:pPr><w:spacing w:after="0" w:line="120" w:lineRule="exact"/></w:pPr></w:p>`;
+}
+function buildDocx() {
+  const body = wBlocks($('paper'));
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="907" w:bottom="1020" w:left="907" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="맑은 고딕" w:cs="Malgun Gothic"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="ko-KR" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  return zipStore([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['word/document.xml', doc],
+    ['word/styles.xml', styles]
+  ]);
+}
+const SAVE_ERR = { declined: '저장을 취소했어요', rate_limited: '이미 저장 창이 열려 있어요. 잠시 후 다시 눌러 주세요', host_unavailable: '이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요', too_large: '파일이 너무 커요' };
+async function saveBlob(name, blob, okMsg) {
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast(okMsg); }
+    catch (e) { toast(SAVE_ERR[e?.code] || `저장하지 못했어요${e?.code ? ` (${e.code})` : ''}. 「복사」 후 Word에 붙여 넣어 주세요`); }
+    return;
+  }
   try {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Word 파일을 내려받았어요');
-  } catch { toast('이 화면에서는 저장할 수 없어요. "복사" 후 Word에 붙여 넣으세요'); }
+    toast(okMsg);
+  } catch { toast('이 화면에서는 저장할 수 없어요. 「복사」 후 Word에 붙여 넣어 주세요'); }
+}
+async function saveWord() {
+  exitEdit();
+  let blob;
+  try { blob = buildDocx(); } catch (e) { console.error(e); toast('Word 파일을 만들지 못했어요. 「복사」 후 Word에 붙여 넣어 주세요'); return; }
+  await saveBlob(fileName() + '.docx', blob, 'Word 파일을 저장했어요');
 }
 async function copyDoc() {
   exitEdit();
@@ -1698,9 +1849,7 @@ async function exportBackup(copy) {
   const text = JSON.stringify({ app: 'contract-writer', v: 1, at: t.toISOString(), data: bkNow() }, null, 1);
   if (copy) { try { await navigator.clipboard.writeText(text); toast('백업 내용을 복사했어요. 다른 기기의 「백업」 창에 붙여 넣으세요'); } catch { $('bkText').value = text; $('bkText').select(); toast('아래 칸의 내용을 직접 복사하세요'); } return; }
   const blob = new Blob([text], { type: 'application/json' }), name = `계약서작성기_백업_${stamp}.json`;
-  if (dl) { try { await dl.save({ filename: name, data: blob }); toast('백업 파일을 저장했어요'); } catch { toast('저장이 취소되었어요'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('백업 파일을 내려받았어요');
+  await saveBlob(name, blob, '백업 파일을 저장했어요');
 }
 $('bBackup').onclick = backupDialog;
 const exitEdit = () => { if (state.editing) { state.editing = false; drawPreview(); } };
