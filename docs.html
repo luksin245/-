@@ -115,6 +115,12 @@ textarea{min-height:84px;resize:vertical;line-height:1.5}
 .paper .ed:empty::before{content:"(뺀 문단 — 비워 두면 문서에서 빠집니다)";color:#999}
 .paper.editing .ed .v{background:#e4ecfb;border-radius:3px;padding:0 2px}
 .paper .undo{font:600 11.5px/1.6 "Noto Sans KR",sans-serif;text-indent:0;border:1px solid #ccc;background:#fff;color:#555;border-radius:4px;padding:0 7px;margin-inline-start:6px;cursor:pointer;vertical-align:1px}
+.paper table.at{margin:0 0 12px}
+.paper table.at th{width:19%;white-space:normal;font-weight:500;line-height:1.6;vertical-align:middle;background:#f6f4f2}
+.paper table.at td{padding:9px 12px}
+.paper table.at .nt{margin-inline-start:0}
+.paper .ptb th{width:9%}.paper .ptb td{min-width:5em}
+.paper .ckl{margin:4px 0}
 .paper .pb{break-before:page;border-top:2px dashed #ccc;margin-top:36px;padding-top:24px}
 
 .mswitch{display:none}
@@ -280,7 +286,7 @@ function applyOv(art, ps, ctx) {
   }
 }
 // article = {t, pre, p:[string | {h, items, note, sign}], note}; falsy entries are skipped
-function arts(list) {
+function arts(list, opt = {}) {
   let n = 0; const ctx = artCtx, edit = ctx && ctx.edit;
   return list.filter(Boolean).map(a => {
     const ps = (a.p || []).filter(Boolean).map(p => typeof p === 'string' ? { h: p, items: [] } : { ...p, items: (p.items || []).filter(Boolean).map(x => ({ h: x })) });
@@ -298,6 +304,7 @@ function arts(list) {
       + p.items.map((x, j) => `<p class="it${one ? ' top' : ''}">${j + 1}.&nbsp;&nbsp;${txt(x)}</p>`).join('')
       + (p.sign ? `<p class="sl">${p.sign}: ${BL} (서명 또는 인)</p>` : '')
       + note(p.note, one)).join('');
+    if (opt.table) return `<table class="at"><tr><th><b>제${n}조</b><br>${a.t}</th><td>${a.pre || ''}${body}${note(a.note, true)}</td></tr></table>`;
     return `<h4><em>제${n}조</em> (${a.t})</h4>${a.pre || ''}${body}${note(a.note, true)}`;
   }).join('');
 }
@@ -331,6 +338,71 @@ const PRIVACY_ROWS = purpose => [
   ['동의 거부 권리', '귀하는 개인정보의 수집·이용에 동의를 거부할 권리가 있습니다. 다만, 필수항목에 대한 동의를 거부할 경우, 채용이 거부될 수 있음을 알려드립니다. 위와 같이 개인정보를 수집·이용하는 데 동의하십니까?']
 ];
 const privacyBlock = (title, rows) => `<h3>${title}</h3>${rows.map(([a, b], i) => `<p class="it top">${i + 1}.&nbsp;&nbsp;<b>${a}</b> : ${b}</p>`).join('')}<p class="sl">□ 동의함&ensp;□ 동의하지 않음&emsp;동의자: ${BL} (서명 또는 인)</p>`;
+
+/* ---- 근로관계·위촉계약 종료 합의서: one table per article, as in the consulting drafts ---- */
+const END_TXT = {
+  priv: ['{p}는 {e}까지 업무상 보유한 고객(수강생·보호자 등)의 개인정보와 업무 자료를 회사에 인계하고, 개인 기기 및 계정에 저장된 사본을 지체 없이 파기한다.', '{p}는 {after} 위 정보를 회사 업무 외의 목적으로 이용하거나 제3자에게 제공하지 아니한다.'].join('\n'),
+  ret: ['{p}는 {e}까지 회사로부터 제공받은 업무용 자료, 전자파일, 장부, 열쇠·출입카드 등 회사 물품을 회사에 반납한다.', '{p}는 회사 계정, 공유 드라이브 등의 접근 권한을 반납한다.'].join('\n'),
+  hand: '{p}는 {e}까지 진행 중인 업무와 그 자료를 회사가 지정하는 자에게 인계한다.',
+  sec: '{p}는 {in} 알게 된 회사의 영업상 비밀(매출 자료, 고객 정보, 계약 및 급여 조건 등)을 {after}에도 제3자에게 누설하지 아니할 의무가 있음을 확인한다.',
+  ck: ['개인정보·자료 인계 및 사본 파기', '업무용 자료·전자파일 반납', '회사 물품(열쇠·출입카드 등) 반납', '회사 계정·공유 드라이브 권한 반납', '진행 중인 업무 인계'].join('\n')
+};
+function endAgreement(d) {
+  const free = d.rel === 'free', P_ = free ? (val(d, 'freeName') || '강사') : '근로자', word = val(d, 'docWord') || '합의서';
+  const pj = (a, b) => jo(P_, a, b);
+  const E = free ? '계약 종료일' : '퇴직일', after = free ? '계약 종료 후' : '퇴직 후';
+  const fill = t => esc(t).replace(/\{p\}는/g, P_ + pj('는', '은')).replace(/\{p\}가/g, P_ + pj('가', '이')).replace(/\{p\}/g, P_).replace(/\{e\}/g, E).replace(/\{after\}/g, after).replace(/\{in\}/g, free ? '계약기간 중' : '재직 중');
+  const ls = k => lines(d[k]).map(fill);
+  const why = d.endKind === 'custom' ? T(d, 'reason') : esc({ resign: free ? `${P_} 본인의 의사에 따른 위촉계약 종료` : '근로자 본인의 의사에 따른 사직', expire: '계약기간 만료', agree: '상호 합의에 따른 ' + (free ? '위촉계약 종료' : '근로관계 종료') }[d.endKind] || '');
+  const blankDate = '20&emsp;&emsp;년&emsp;&emsp;월&emsp;&emsp;일';
+  const dateOr = k => fmtDate(val(d, k)) ? D(d, k) : blankDate;
+  const money = k => num(d[k]) ? `${won(num(d[k]))}원` : `${'_'.repeat(16)}원`;
+  const hasDeal = num(d.amount) > 0;
+  const subj = `${P_}${pj('와', '과')} 회사는`;
+  const list = [];
+  const endP = [`${subj} 아래 일자 및 사유로 양 당사자 사이${free ? `에 체결된 ${esc(P_)} 위촉계약(이하 "위촉계약")이` : '의 근로관계가'} 종료되는 것을 확인한다.` +
+    (free ? '' : `<br>* 최초 입사일:&emsp;${dateOr('hireDate')}`) +
+    `<br>* ${free ? '계약 종료일' : '퇴직일'}:&emsp;${D(d, 'endDate')}${val(d, 'lastDay') ? `&ensp;(마지막 ${free ? '강의' : '근무'}일: ${D(d, 'lastDay')})` : ''}` +
+    `<br>* ${free ? '계약 종료 사유' : '퇴직 사유'}:&emsp;${why}` +
+    (free && d.keepDuty ? `<br>${esc(P_)}${pj('는', '은')} 계약 종료일까지 확정된 일정을 성실히 이행한다.` : '')];
+  list.push({ key: 'end', t: free ? '계약의 종료' : '근로관계의 종료', p: endP });
+  const from = val(d, 'wageFrom') ? D(d, 'wageFrom') : blankDate;
+  const pay = val(d, 'wageDay') ? ` ${D(d, 'wageDay')}에` : '';
+  const mp = [];
+  if (free && d.wageOn) mp.push(`회사는 ${esc(P_)}의 ${from}부터 계약 종료일까지의 강사료 ${money('wageAmt')}(세전)을 관계 법령에 따른 원천징수액을 공제한 후${pay} ${esc(P_)} 명의의 계좌로 지급한다.`);
+  else {
+    const leave = d.leaveOn && val(d, 'leaveAmt') !== '0';
+    if (d.wageOn) mp.push(`회사는 ${from}부터 퇴직일까지의 임금 ${money('wageAmt')}(세전)${leave ? `과 미사용 연차유급휴가수당 ${money('leaveAmt')}(세전)` : ''}을 관계 법령에 따른 공제 후${pay} 지급한다.`);
+    else if (leave) mp.push(`회사는 미사용 연차유급휴가수당 ${money('leaveAmt')}(세전)을 관계 법령에 따른 공제 후${pay} 지급한다.`);
+    if (d.sevOn) mp.push(`회사는 최초 입사일부터 퇴직일까지의 계속근로기간 전체${d.sevBiz ? '(사업소득으로 처리된 기간을 포함한다)' : ''}에 대하여 산정한 퇴직금 금 ${money('sevAmt')}(세전)을 관계 법령에 따른 원천징수액을 공제한 후 근로자 명의의 계좌로 지급한다.`);
+  }
+  if (hasDeal) mp.push(`회사는 ${free ? '계약' : '근로관계'} 종료와 관련한 원만한 해결을 위하여 ${esc(P_)}에게 합의금 ${money('amount')}(세전)을 지급한다. 합의금은 관계 법령에 따른 제세공과금을 원천징수한 후, 효력발생일로부터 ${T(d, 'payWithin')}일 이내에 지급한다.`);
+  const ref = mp.length === 1 ? '전항' : mp.length === 2 ? '제1항 및 제2항' : `제1항부터 제${mp.length}항까지`;
+  if (mp.length) mp.push(`${esc(P_)}${pj('는', '은')} ${ref}의 금원을 수령함으로써, ${free ? '위촉계약' : '근로관계'} 및 그 종료와 관련하여 회사로부터 지급받아야 할 ${free ? '강사료, 퇴직금 상당액' : '임금, 퇴직금, 연차유급휴가수당, 연장근로수당, 휴일근로수당'} 등 명칭 여하를 불문한 일체의 금원이 모두 정산되었으며, 회사에 대하여 추가적인 금원을 청구하지 아니함을 확인한다.`);
+  const paysWage = d.wageOn || (!free && d.leaveOn), paysSev = !free && d.sevOn;
+  const mt = free ? (d.wageOn ? '강사료 및 정산금' : '정산금') : paysWage && paysSev ? '임금 및 퇴직금 정산' : paysSev ? '퇴직금 정산' : paysWage ? '임금 정산' : '합의금 및 정산';
+  if (mp.length) list.push({ key: 'money', t: mt, p: mp });
+  if (d.privOn && ls('privText').length) list.push({ key: 'duty', t: '개인정보 및 자료', p: ls('privText') });
+  if (d.retOn && ls('retText').length) list.push({ key: 'duty', t: d.handOn ? '자료·물품 반납' : '자료 반납 및 업무 인계', p: ls('retText') });
+  if (d.handOn && ls('handText').length) list.push({ key: 'duty', t: '업무 인계', p: ls('handText') });
+  if (d.secOn) { const sp = [...ls('secText'), ...ls('ncText')]; if (sp.length) list.push({ key: 'sec', t: lines(d.ncText).length ? '비밀유지·경업금지' : '비밀유지', p: sp }); }
+  const dutyNos = list.map((a, i) => a.key === 'duty' ? i + 1 : 0).filter(Boolean);
+  const dutyRef = !dutyNos.length ? '' : dutyNos.length === 1 ? `제${dutyNos[0]}조` : dutyNos.length === 2 ? `제${dutyNos[0]}조 및 제${dutyNos[1]}조` : `제${dutyNos[0]}조부터 제${dutyNos[dutyNos.length - 1]}조까지`;
+  const ck = lines(d.ckList);
+  const lastP = [];
+  if (d.ckOn && ck.length && dutyRef) lastP.push(`${dutyRef}의 이행 여부를 아래와 같이 확인한다. (완료 시 □에 표시)<br>${ck.map(x => `□ ${esc(x)}`).join('&emsp;')}`);
+  lines(d.extra).forEach(x => lastP.push(esc(x)));
+  lastP.push(`본 ${word}는 2부를 작성하여 회사와 ${esc(P_)}${pj('가', '이')} 서명·날인한 후 각 1부씩 보관한다.`);
+  list.push({ t: d.ckOn && ck.length && dutyRef ? '이행 확인 및 기타' : '기타', p: [lastP.join('<br>')] });
+  const title = (free ? `${P_} 위촉계약 종료 ${word}` : `근로관계 종료 ${word}`).replace(/\s+/g, '').split('').join(' ');
+  return `<h2 class="long">${esc(title)}</h2>
+<table class="ptb"><tr><th>${esc(P_)}</th><th>성명</th><td>${C(d, 'emName')}</td><th>생년월일</th><td>${DC(d, 'emBirth')}</td><th>연락처</th><td>${C(d, 'emTel')}</td></tr>
+<tr><th>회사</th><th>상호명</th><td colspan="3">${C(d, 'coName')}</td><th>대표자</th><td>${C(d, 'coCeo')} (인)</td></tr></table>
+<p>본 ${word}(이하 "${word}")는 ${fmtDate(val(d, 'signDate')) ? D(d, 'signDate') : '20&emsp;&ensp;.&emsp;&ensp;.&emsp;&ensp;.'}에<br>${T(d, 'coName')} (이하 "회사")${JW(d, 'coName')} ${T(d, 'emName')} (이하 "${esc(P_)}") 사이에서 ${word === '합의서' ? '체결' : '작성'}되었다.</p>
+${arts(list, { table: true })}
+<p style="text-align:center;margin-top:22px">상기 본인은 본 ${word}의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인하며,<br>본 ${word}의 내용에 대하여 이의가 없음을 확인합니다.</p>
+<p style="text-align:center;margin:18px 0 6px;word-spacing:.3em">${fmtDate(val(d, 'signDate')) || '20&emsp;&emsp;년&emsp;&emsp;월&emsp;&emsp;일'}&emsp;&emsp;성명&ensp;${val(d, 'emName') ? C(d, 'emName') : BL}&ensp;(인)</p>${firmLine(d, word)}`;
+}
 
 /* ================= presets by industry ================= */
 const PRESET = {
@@ -862,18 +934,48 @@ ${signBlock(d, `갑과 을 사이의 위탁 계약 체결 후, 갑이 을에게 
 const AGR = {
   id: 'agr', name: '합의서',
   groups: [
-    {t:'합의 유형', f:[{k:'type', l:'유형', type:'select', opts:[['end','고용계약 종료 합의서'],['settle','종전 계약 정산 합의서'],['retire','권고사직 합의서'],['damage','손해배상(사고·분쟁) 합의서']], def:'end', w:1}]},
+    {t:'합의 유형', f:[{k:'type', l:'유형', type:'select', opts:[['end','근로관계·위촉계약 종료 합의서'],['settle','종전 계약 정산 합의서'],['retire','권고사직 합의서'],['damage','손해배상(사고·분쟁) 합의서']], def:'end', w:1}]},
     {t:'회사 (갑)', company:1, show:d => d.type !== 'damage', f:COMPANY},
     {t:'직원 (을)', show:d => d.type !== 'damage', f:[...PERSON_B, {k:'emAddr', l:'주소', w:1}, {k:'emTel', l:'연락처'}]},
     {t:'갑', show:d => d.type === 'damage', f:[{k:'aName', l:'성명(상호)'}, {k:'aBirth', l:'생년월일'}, {k:'aAddr', l:'주소', w:1}, {k:'aRole', l:'갑의 지위', def:'가해자'}]},
     {t:'을', show:d => d.type === 'damage', f:[{k:'bName', l:'성명(상호)'}, {k:'bBirth', l:'생년월일'}, {k:'bAddr', l:'주소', w:1}, {k:'bRole', l:'을의 지위', def:'피해자'}]},
-    {t:'종료 내용', show:d => d.type === 'end' || d.type === 'retire', f:[
-      {k:'endDate', l:'고용종료일', type:'date'}, {k:'lastDay', l:'마지막 근로일', type:'date'},
-      {k:'reason', l:'고용종료 사유', def:'계약기간 만료 및 상호 합의에 따른 근로관계 종료', w:1, show:d => d.type === 'end'},
-      {k:'notDismiss', l:'"해고·권고사직 아님" 확인 문장', type:'bool', def:true, w:1, show:d => d.type === 'end'},
-      {k:'wageLabel', l:'별도 지급 임금 명목', def:'마지막 달 귀속 임금', w:1, show:d => d.type === 'end'},
-      {k:'wageAmt', l:'임금액(원, 세전)', type:'number', show:d => d.type === 'end'},
-      {k:'wageDay', l:'임금 지급일', type:'date', show:d => d.type === 'end'}
+    {t:'종료 내용', show:d => d.type === 'retire', f:[
+      {k:'endDate', l:'고용종료일', type:'date'}, {k:'lastDay', l:'마지막 근무일', type:'date'}
+    ]},
+    {t:'종료 합의 설정', show:d => d.type === 'end', f:[
+      {k:'rel', l:'계약 관계', type:'select', opts:[['emp','근로계약(근로자)'],['free','위촉계약(강사·프리랜서)']], def:'emp'},
+      {k:'docWord', l:'서류 이름', type:'select', opts:[['합의서','합의서'],['확인서','확인서']], def:'합의서'},
+      {k:'freeName', l:'상대방 호칭', def:'강사', show:d => d.rel === 'free', hint:'예) 강사 / 트레이너 / 디자이너'},
+      {k:'hireDate', l:'최초 입사일', type:'date', show:d => d.rel !== 'free', hint:'비우면 "20  년  월  일" 빈칸'},
+      {k:'endDate', l:d => d.rel === 'free' ? '계약 종료일' : '퇴직일', type:'date'},
+      {k:'lastDay', l:d => d.rel === 'free' ? '마지막 강의(근무)일' : '마지막 근무일', type:'date'},
+      {k:'endKind', l:'종료 사유', type:'select', opts:[['resign','본인의 의사에 따른 종료(사직)'],['expire','계약기간 만료'],['agree','상호 합의'],['custom','직접 입력']], def:'resign', w:1},
+      {k:'reason', l:'종료 사유 직접 입력', w:1, show:d => d.endKind === 'custom'},
+      {k:'keepDuty', l:'"종료일까지 확정된 일정을 성실히 이행한다" 문장', type:'bool', def:true, w:1, show:d => d.rel === 'free'}
+    ]},
+    {t:'금품 정산', show:d => d.type === 'end', f:[
+      {k:'wageOn', l:d => d.rel === 'free' ? '강사료 정산 조항' : '임금 정산 조항', type:'bool', def:true},
+      {k:'leaveOn', l:'미사용 연차수당 포함', type:'bool', def:true, show:d => d.rel !== 'free'},
+      {k:'wageFrom', l:d => d.rel === 'free' ? '정산 강사료 기간 시작' : '정산 임금 기간 시작', type:'date', show:d => d.wageOn, hint:'"○부터 종료일까지의 임금"'},
+      {k:'wageAmt', l:d => d.rel === 'free' ? '강사료(원, 세전)' : '임금(원, 세전)', type:'number', show:d => d.wageOn, hint:'비우면 빈칸'},
+      {k:'leaveAmt', l:'미사용 연차유급휴가수당(원, 세전)', type:'number', show:d => d.rel !== 'free' && d.leaveOn, hint:'비우면 빈칸'},
+      {k:'wageDay', l:'임금 지급일(선택)', type:'date', show:d => d.wageOn || (d.rel !== 'free' && d.leaveOn)},
+      {k:'sevOn', l:'퇴직금 지급 조항', type:'bool', def:true, show:d => d.rel !== 'free'},
+      {k:'sevAmt', l:'퇴직금(원, 세전)', type:'number', show:d => d.rel !== 'free' && d.sevOn},
+      {k:'sevBiz', l:'"사업소득으로 처리된 기간을 포함한다" 문구', type:'bool', def:false, w:1, show:d => d.rel !== 'free' && d.sevOn, hint:'프리랜서로 처리하던 기간이 있었던 경우'}
+    ]},
+    {t:'인계 · 비밀유지 조항', show:d => d.type === 'end', f:[
+      {k:'privOn', l:'개인정보 및 자료 조항', type:'bool', def:true},
+      {k:'privText', l:'개인정보 및 자료(한 줄에 한 항)', type:'textarea', w:1, show:d => d.privOn, def:d => END_TXT.priv},
+      {k:'retOn', l:'자료·물품 반납 조항', type:'bool', def:true},
+      {k:'retText', l:'자료·물품 반납(한 줄에 한 항)', type:'textarea', w:1, show:d => d.retOn, def:d => END_TXT.ret},
+      {k:'handOn', l:'업무 인계 조항', type:'bool', def:true},
+      {k:'handText', l:'업무 인계(한 줄에 한 항)', type:'textarea', w:1, show:d => d.handOn, def:d => END_TXT.hand},
+      {k:'secOn', l:'비밀유지 조항', type:'bool', def:true},
+      {k:'secText', l:'비밀유지(한 줄에 한 항)', type:'textarea', w:1, show:d => d.secOn, def:d => END_TXT.sec},
+      {k:'ncText', l:'경업금지 확인(한 줄에 한 항, 선택)', type:'textarea', w:1, show:d => d.secOn, hint:'기존 계약서·약정서에 경업금지가 있을 때만 그 내용을 확인하는 문장을 적으세요. 비우면 넣지 않습니다.'},
+      {k:'ckOn', l:'이행 확인 체크리스트', type:'bool', def:true},
+      {k:'ckList', l:'체크 항목(한 줄에 하나)', type:'textarea', w:1, show:d => d.ckOn, def:d => END_TXT.ck}
     ]},
     {t:'종전 계약', show:d => d.type === 'settle', f:[
       {k:'prevStart', l:'종전 계약 시작일', type:'date'}, {k:'prevEnd', l:'종전 계약 종료일', type:'date'},
@@ -886,26 +988,31 @@ const AGR = {
       {k:'noPunish', l:'형사 처벌불원', type:'bool', def:false}
     ]},
     {t:'합의금 · 조항', f:[
-      {k:'amount', l:d => d.type === 'retire' ? '위로금(원)' : '합의금(원, 세전)', type:'number'},
-      {k:'payWithin', l:'지급 기한(효력발생일로부터 N일)', type:'number', def:'14', show:d => d.type === 'end'},
+      {k:'amount', l:d => d.type === 'retire' ? '위로금(원)' : d.type === 'end' ? '합의금(원, 세전, 선택)' : '합의금(원, 세전)', type:'number', hint:'' },
+      {k:'payWithin', l:'합의금 지급 기한(효력발생일로부터 N일)', type:'number', def:'14', show:d => d.type === 'end' && num(d.amount) > 0},
       {k:'payDate', l:'지급 기한(날짜)', type:'date', show:d => d.type !== 'end'},
-      {k:'account', l:'입금 계좌(은행/계좌번호/예금주)', w:1},
-      {k:'returnDays', l:'물품 반환 기한(일)', type:'number', def:'7', show:d => d.type === 'end'},
-      {k:'noSue', l:'부제소(일체의 법적 절차 포기)', type:'bool', def:true, w:1},
-      {k:'secret', l:'비밀유지·비방 금지', type:'bool', def:true, w:1},
-      {k:'refund', l:'위반 시 합의금 반환', type:'bool', def:true, w:1},
+      {k:'account', l:'입금 계좌(은행/계좌번호/예금주)', w:1, show:d => d.type !== 'end'},
+
+      {k:'noSue', l:'부제소(일체의 법적 절차 포기)', type:'bool', def:true, w:1, show:d => d.type !== 'end'},
+      {k:'secret', l:'비밀유지·비방 금지', type:'bool', def:true, w:1, show:d => d.type !== 'end'},
+      {k:'refund', l:'위반 시 합의금 반환', type:'bool', def:true, w:1, show:d => d.type !== 'end'},
       {k:'extra', l:'기타 합의 사항(한 줄에 한 항)', type:'textarea', w:1},
       SIGNDATE, FIRM
     ]}
   ],
-  sample: {type:'end', coName:'바른숲필라테스', coCeo:'오세린', coAddr:'경기도 성남시 분당구 정자일로 95, 2층', emName:'김도윤', emBirth:'1998-04-12', endDate:'2027-01-31', lastDay:'2027-01-31', wageLabel:'2027년 1월 귀속 임금', wageAmt:'1850000', wageDay:'2027-02-10', amount:'1000000'},
+  sample: {type:'end', rel:'emp', coName:'주식회사 한빛에듀', coCeo:'서가온', coAddr:'경기도 성남시 분당구 정자일로 95, 2층', emName:'김도윤', emBirth:'1998-04-12', emTel:'010-3456-7890', hireDate:'2024-03-04', endDate:'2027-01-31', lastDay:'2027-01-30', endKind:'resign', wageFrom:'2027-01-01', wageAmt:'', leaveAmt:'', sevOn:true, sevAmt:'5320000', amount:''},
   checks(d) {
     const c = [];
-    if (!num(d.amount)) c.push(['w', '합의금(위로금)을 입력하세요.']);
+    if (!num(d.amount) && d.type !== 'end') c.push(['w', '합의금(위로금)을 입력하세요.']);
     if (d.type === 'end') {
-      if (d.notDismiss) c.push(['', '"해고·권고사직 아님"은 사실과 같아야 합니다. 실제로 회사가 그만두게 한 경우 이 문장은 효력이 없고, 고용보험 상실 사유도 사실대로 신고해야 합니다.']);
-      if (d.noSue) c.push(['', '퇴직 후 합의로 남은 임금·퇴직금 청구를 정리하는 것은 가능하지만, 미지급 퇴직금이 큰데 소액으로 정리하면 착오·불공정을 이유로 다툼이 생길 수 있습니다. 법정 금품은 먼저 계산해 두세요.']);
-      if (d.endDate && d.wageDay && days(d.endDate, d.wageDay) > 14) c.push(['w', '임금 지급일이 퇴직 후 14일을 넘습니다. 합의서에 지급기일 연장 합의를 명시하세요(제36조).']);
+      const yrs = d.hireDate && d.endDate ? days(d.hireDate, d.endDate) / 365 : 0;
+      if (d.rel !== 'free' && yrs >= 1 && !(d.sevOn && num(d.sevAmt))) c.push(['w', `계속근로 ${Math.floor(yrs * 10) / 10}년입니다. 주 15시간 이상 근무했다면 법정 퇴직금을 지급해야 합니다. 퇴직금 조항과 금액을 넣으세요.`]);
+      if (!d.wageOn && !(d.rel !== 'free' && (d.sevOn || d.leaveOn)) && !num(d.amount)) c.push(['w', '임금·퇴직금·합의금이 모두 빠져 있어 정산 조항이 없습니다. 지급할 금품이 정말 없는지 확인하세요.']);
+      if (d.rel !== 'free' && !d.wageOn) c.push(['', '임금 조항을 뺐습니다. 마지막 달 임금은 합의서와 관계없이 퇴직 후 14일 안에 지급해야 합니다(제36조).']);
+      if (d.endDate && d.wageDay && days(d.endDate, d.wageDay) > 14) c.push(['w', '퇴직(종료) 후 14일을 넘겨 지급합니다. 근로자라면 지급기일 연장 합의를 명시하세요(근로기준법 제36조).']);
+      if (d.rel === 'free') c.push(['', `위촉계약이라도 실제로 근로자처럼 일했다면(출퇴근·지휘감독·고정급 등) 퇴직금 상당액을 청구할 수 있어 "일체 정산" 문장만으로 막기 어렵습니다.`]);
+      if (lines(d.ncText).length) c.push(['', '경업금지는 기존 약정에 있는 내용을 확인하는 데 그치세요. 기간·지역이 과도하거나 대가가 없으면 무효가 될 수 있습니다(대법원 2009다82244).']);
+      if (/위약(금|벌)/.test(d.ncText || '')) c.push(['w', '근로자에게 위약금을 미리 정하면 근로기준법 제20조 위반입니다.']);
     }
     if (d.type === 'settle') c.push(['', '프리랜서였다가 근로자성 다툼이 있는 경우에 쓰는 화해 합의서입니다. 합의금이 법정 퇴직금 등보다 현저히 적으면 효력 다툼이 생길 수 있습니다.']);
     if (d.type === 'retire') c.push(['', '권고사직은 고용보험 상실 사유를 "회사 권유"로 신고하면 근로자가 실업급여를 받을 수 있습니다. 고용지원금을 받는 중이면 감원 방지 요건을 확인하세요.']);
@@ -941,23 +1048,7 @@ ${arts([
       '직원이 본 합의 이전에 제1항의 절차를 제기한 경우, 효력발생일로부터 7일 이내에 이를 취하한다.'
     ], note:'퇴직 후 체결하는 부제소 합의는 유효하지만, 법정 금품(임금·퇴직금 등)을 먼저 정확히 계산해 지급하는 것이 다툼을 줄입니다.'};
     const extra = lines(d.extra).length && {t:'기타', p: lines(d.extra).map(esc)};
-    if (t === 'end') return `<h2>고 용 계 약 종 료 합 의 서</h2>${tbl}${head('')}
-${arts([
-  {t:'고용관계의 종료', p:[
-    `직원과 회사는 아래 일자 및 아래 사유로 회사와 직원의 고용관계가 종료되는 것에 상호 합의한다.<br>&emsp;* 고용종료일: ${D(d,'endDate')} (마지막 근로일: ${D(d,'lastDay')})<br>&emsp;* 고용종료 사유: ${T(d,'reason')}`,
-    d.notDismiss && '본 근로관계 종료는 계약기간 만료 및 상호 합의에 따른 것으로, 해고나 권고사직에 해당하지 않음을 확인한다.'
-  ], note: d.notDismiss ? '실제 경위와 다르면 이 문장은 효력이 없으며, 고용보험 상실 사유도 사실대로 신고해야 합니다.' : ''},
-  {t:'금품의 지급 및 정산', p:[
-    `회사는 직원의 ${T(d,'wageLabel')} ${W(d,'wageAmt')}원(세전)을 본 조 제2항의 합의금과 별도로 ${D(d,'wageDay')}에 지급한다.`,
-    `회사는 근로관계 종료와 관련한 원만한 해결을 위하여 직원에게 합의금 ${W(d,'amount')}원(세전)을 지급한다. 합의금은 관계 법령에 따른 제세공과금을 원천징수한 후, 효력발생일로부터 ${T(d,'payWithin')}일 이내에 직원 명의의 급여 계좌${val(d,'account') ? `(${C(d,'account')})` : ''}로 지급한다.`,
-    '직원은 제1항 및 제2항의 금품을 수령함으로써, 근로계약 및 근로관계 종료와 관련하여 회사로부터 지급받아야 할 임금, 각종 수당, 연차휴가수당, 퇴직금, 해고예고수당, 손해배상금 등 명칭 여하를 불문한 일체의 금품이 모두 정산되었으며, 회사에 대하여 더 이상의 채권이 없음을 확인한다.'
-  ]},
-  noSueArt, secretArt,
-  {t:'물품 반환', p:[`직원은 회사 소유의 물품(유니폼, 출입카드, 열쇠 등) 및 업무 관련 자료를 보유하고 있는 경우, 효력발생일로부터 ${T(d,'returnDays')}일 이내에 회사에 반환한다.`]},
-  d.refund && {t:'위반의 효과', p:[`직원이 ${d.noSue ? '부제소' : ''}${d.noSue && d.secret ? ' 또는 ' : ''}${d.secret ? '비밀유지' : ''} 조항을 위반한 경우, 직원은 제2조 제2항에 따라 지급받은 합의금 전액을 회사에 반환하며, 그 외 위반으로 인하여 회사에 발생한 손해를 배상한다.`]},
-  extra,
-  {t:'효력', p:['본 합의서는 효력발생일부터 효력이 발생한다.', '본 합의서는 2부를 작성하여 회사와 직원이 서명·날인한 후 각 1부씩 보관한다.']}
-])}${sign}${firmLine(d, '합의서')}`;
+    if (t === 'end') return endAgreement(d);
     if (t === 'settle') return `<h2>합 의 서</h2>${tbl}
 <p>${T(d,'coName')}(이하 "회사")${JW(d,'coName')} ${T(d,'emName')}(이하 "직원")은(는), ${D(d,'prevEnd')}자로 종료된 회사와 직원 사이의 종전 계약 관계와 관련하여 발생하였거나 향후 발생할 수 있는 일체의 분쟁을 원만하고 종국적으로 해결하기 위하여 다음과 같이 합의한다.</p>
 ${arts([
@@ -1446,7 +1537,7 @@ function docBody() {
   const INLINE = [
     ['table', 'border-collapse:collapse;width:100%'], ['td,th', 'border:1px solid #bbbbbb;padding:4pt 6pt;font-size:9.5pt'],
     ['th', 'background:#f6f4f2;font-weight:bold;text-align:center'], ['.c td', 'text-align:center'],
-    ['.rv th', 'width:11%;vertical-align:top;white-space:nowrap'], ['h2', 'text-align:center;color:#7a1414'],
+    ['.rv th', 'width:11%;vertical-align:top;white-space:nowrap'], ['.at th', 'width:19%;white-space:normal;font-weight:normal'], ['h2', 'text-align:center;color:#7a1414'],
     ['h4 em', 'font-style:normal;color:#7a1414'], ['.kick', 'text-align:center;color:#7a1414;font-weight:bold;letter-spacing:4pt'],
     ['h3.sec', 'color:#7a1414;border-bottom:1.5pt solid #7a1414'], ['.box', 'border:1px solid #bbbbbb;padding:6pt 8pt'],
     ['.box.old', 'background:#f6f6f6;color:#555555;border:0'], ['.box.new', 'border:0;border-left:2.5pt solid #7a1414'],
@@ -1462,7 +1553,7 @@ function docBody() {
   });
   add.forEach((css, el) => el.setAttribute('style', css + own.get(el)));
   tmp.querySelectorAll('table').forEach(t => { if (!/border:\s*0/.test(t.getAttribute('style') || '')) { t.setAttribute('border', '1'); t.setAttribute('cellspacing', '0'); t.setAttribute('cellpadding', '5'); t.setAttribute('width', '100%'); } });
-  tmp.querySelectorAll('th').forEach(th => { if (th.textContent.trim().length <= 8) th.setAttribute('nowrap', ''); });
+  tmp.querySelectorAll('th').forEach(th => { if (th.textContent.trim().length <= 8 && !th.closest('.at')) th.setAttribute('nowrap', ''); });
   return tmp.innerHTML;
 }
 const docHTML = () => `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(cur().name)}</title><style>${DOC_CSS}</style></head><body>${docBody()}</body></html>`;
