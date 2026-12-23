@@ -363,20 +363,22 @@ function endAgreement(d) {
   const subj = `${P_}${pj('와', '과')} 회사는`;
   const list = [];
   const endP = [`${subj} 아래 일자 및 사유로 양 당사자 사이${free ? `에 체결된 ${esc(P_)} 위촉계약(이하 "위촉계약")이` : '의 근로관계가'} 종료되는 것을 확인한다.` +
-    (free ? '' : `<br>* 최초 입사일:&emsp;${dateOr('hireDate')}`) +
-    `<br>* ${free ? '계약 종료일' : '퇴직일'}:&emsp;${D(d, 'endDate')}${val(d, 'lastDay') ? `&ensp;(마지막 ${free ? '강의' : '근무'}일: ${D(d, 'lastDay')})` : ''}` +
-    `<br>* ${free ? '계약 종료 사유' : '퇴직 사유'}:&emsp;${why}` +
+    (free ? '' : `<br>· 최초 입사일:&emsp;${dateOr('hireDate')}`) +
+    `<br>· ${free ? '계약 종료일' : '퇴직일'}:&emsp;${D(d, 'endDate')}${val(d, 'lastDay') ? `&ensp;(마지막 ${free ? '강의' : '근무'}일: ${D(d, 'lastDay')})` : ''}` +
+    `<br>· ${free ? '계약 종료 사유' : '퇴직 사유'}:&emsp;${why}` +
     (free && d.keepDuty ? `<br>${esc(P_)}${pj('는', '은')} 계약 종료일까지 확정된 일정을 성실히 이행한다.` : '')];
   if (retire) endP.push('근로자는 회사의 사직 권고를 충분히 검토한 후 자유로운 의사로 이를 수락하였음을 확인한다.');
   list.push({ key: 'end', t: free ? '계약의 종료' : '근로관계의 종료', p: endP, note: retire ? '권고사직은 회사가 권하고 근로자가 받아들여 합의로 끝내는 것입니다. 근로자가 거부했는데 끝내면 해고가 되어 정당한 사유와 해고 절차가 필요합니다.' : '' });
   const from = val(d, 'wageFrom') ? D(d, 'wageFrom') : blankDate;
-  const pay = val(d, 'wageDay') ? ` ${D(d, 'wageDay')}에` : '';
+  const pay = val(d, 'wageDay') ? `${D(d, 'wageDay')}까지` : `${E}부터 14일 이내에`;
+  const amt = k => num(d[k]) ? ` ${won(num(d[k]))}원(세전)` : '';
+  const until = !free && val(d, 'lastDay') ? `마지막 근무일(${D(d, 'lastDay')})` : E;
   const mp = [];
-  if (free && d.wageOn) mp.push(`회사는 ${esc(P_)}의 ${from}부터 계약 종료일까지의 강사료 ${money('wageAmt')}(세전)을 관계 법령에 따른 원천징수액을 공제한 후${pay} ${esc(P_)} 명의의 계좌로 지급한다.`);
+  if (free && d.wageOn) mp.push(`회사는 ${from}부터 계약 종료일까지의 강사료${amt('wageAmt')}를 ${pay} ${esc(P_)} 명의의 계좌로 지급하며, 관계 법령에 따른 세금은 원천징수한다.`);
   else {
     const leave = d.leaveOn && val(d, 'leaveAmt') !== '0';
-    if (d.wageOn) mp.push(`회사는 ${from}부터 퇴직일까지의 임금 ${money('wageAmt')}(세전)${leave ? `과 미사용 연차유급휴가수당 ${money('leaveAmt')}(세전)` : ''}을 관계 법령에 따른 공제 후${pay} 지급한다.`);
-    else if (leave) mp.push(`회사는 미사용 연차유급휴가수당 ${money('leaveAmt')}(세전)을 관계 법령에 따른 공제 후${pay} 지급한다.`);
+    const what = [d.wageOn && `${from}부터 ${until}까지의 임금${amt('wageAmt')}`, leave && `미사용 연차유급휴가수당${amt('leaveAmt')}`].filter(Boolean);
+    if (what.length) mp.push(`회사는 ${what.join(' 및 ')}을 ${pay} 근로자 명의의 계좌로 지급하며, 관계 법령에 따른 세금은 원천징수한다.`);
     if (d.sevOn) mp.push(`회사는 최초 입사일부터 퇴직일까지의 계속근로기간 전체${d.sevBiz ? '(사업소득으로 처리된 기간을 포함한다)' : ''}에 대하여 산정한 퇴직금 금 ${money('sevAmt')}(세전)을 관계 법령에 따른 원천징수액을 공제한 후 근로자 명의의 계좌로 지급한다.`);
   }
   if (retire) mp.push(`회사는 근로자에게 퇴직 위로금으로 금 ${money('amount')}(세전)을 ${val(d, 'payDate') ? D(d, 'payDate') : blankDate}까지 근로자 명의의 계좌로 지급하며, 관계 법령에 따른 세금은 원천징수한다. 위로금은 임금, 퇴직금, 연차유급휴가수당 등 법령상 지급 의무가 있는 금품과는 별도로 지급한다.`);
@@ -388,7 +390,7 @@ function endAgreement(d) {
   if (mp.length) list.push({ key: 'money', t: mt, p: mp });
   if (retire) list.push({ key: 'ins', t: '고용보험 신고', p: ['회사는 근로자의 고용보험 피보험자격 상실 신고 시 상실 사유를 "회사의 권유에 의한 퇴사"로 사실대로 신고한다.'], note: '권고사직은 실업급여를 받을 수 있는 사유입니다. 고용 관련 지원금을 받는 사업장은 감원으로 지원이 제한될 수 있으니 미리 확인하세요.' });
   if (d.privOn && ls('privText').length) list.push({ key: 'duty', t: '개인정보 및 자료', p: ls('privText') });
-  if (d.retOn && ls('retText').length) list.push({ key: 'duty', t: d.handOn ? '자료·물품 반납' : '자료 반납 및 업무 인계', p: ls('retText') });
+  if (d.retOn && ls('retText').length) list.push({ key: 'duty', t: !d.handOn && /인계/.test(d.retText || '') ? '자료 반납 및 업무 인계' : '자료·물품 반납', p: ls('retText') });
   if (d.handOn && ls('handText').length) list.push({ key: 'duty', t: '업무 인계', p: ls('handText') });
   if (d.secOn) { const sp = [...ls('secText'), ...ls('ncText')]; if (sp.length) list.push({ key: 'sec', t: lines(d.ncText).length ? '비밀유지·경업금지' : '비밀유지', p: sp }); }
   const dutyNos = list.map((a, i) => a.key === 'duty' ? i + 1 : 0).filter(Boolean);
@@ -403,7 +405,7 @@ function endAgreement(d) {
   return `<h2 class="long">${esc(title)}</h2>
 <table class="ptb"><tr><th>${esc(P_)}</th><th>성명</th><td>${C(d, 'emName')}</td><th>생년월일</th><td>${DC(d, 'emBirth')}</td><th>연락처</th><td>${C(d, 'emTel')}</td></tr>
 <tr><th>회사</th><th>상호명</th><td colspan="3">${C(d, 'coName')}</td><th>대표자</th><td>${C(d, 'coCeo')} (인)</td></tr></table>
-<p>본 ${word}(이하 "${word}")는 ${fmtDate(val(d, 'signDate')) ? D(d, 'signDate') : '20&emsp;&ensp;.&emsp;&ensp;.&emsp;&ensp;.'}에<br>${T(d, 'coName')} (이하 "회사")${JW(d, 'coName')} ${T(d, 'emName')} (이하 "${esc(P_)}") 사이에서 ${word === '합의서' ? '체결' : '작성'}되었다.</p>
+<p style="text-align:center">본 ${word}(이하 "${word}")는 ${fmtDate(val(d, 'signDate')) ? D(d, 'signDate') : '20&emsp;&ensp;.&emsp;&ensp;.&emsp;&ensp;.'}에<br>${T(d, 'coName')} (이하 "회사")${JW(d, 'coName')} ${T(d, 'emName')} (이하 "${esc(P_)}") 사이에서 ${word === '합의서' ? '체결' : '작성'}되었다.</p>
 ${arts(list)}
 <p style="text-align:center;margin-top:22px">상기 본인은 본 ${word}의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인하며,<br>본 ${word}의 내용에 대하여 이의가 없음을 확인합니다.</p>
 <p style="text-align:center;margin:18px 0 6px;word-spacing:.3em">${fmtDate(val(d, 'signDate')) || '20&emsp;&emsp;년&emsp;&emsp;월&emsp;&emsp;일'}&emsp;&emsp;성명&ensp;${val(d, 'emName') ? C(d, 'emName') : BL}&ensp;(인)</p>${firmLine(d, word)}`;
@@ -959,8 +961,8 @@ const AGR = {
       {k:'wageOn', l:d => d.rel === 'free' ? '강사료 정산 조항' : '임금 정산 조항', type:'bool', def:true},
       {k:'leaveOn', l:'미사용 연차수당 포함', type:'bool', def:true, show:d => d.rel !== 'free'},
       {k:'wageFrom', l:d => d.rel === 'free' ? '정산 강사료 기간 시작' : '정산 임금 기간 시작', type:'date', show:d => d.wageOn, hint:'"○부터 종료일까지의 임금"'},
-      {k:'wageAmt', l:d => d.rel === 'free' ? '강사료(원, 세전)' : '임금(원, 세전)', type:'number', show:d => d.wageOn, hint:'비우면 빈칸'},
-      {k:'leaveAmt', l:'미사용 연차유급휴가수당(원, 세전)', type:'number', show:d => d.rel !== 'free' && d.leaveOn, hint:'비우면 빈칸'},
+      {k:'wageAmt', l:d => d.rel === 'free' ? '강사료(원, 세전)' : '임금(원, 세전)', type:'number', show:d => d.wageOn, hint:'비우면 금액 없이 "임금을 지급"으로 씁니다'},
+      {k:'leaveAmt', l:'미사용 연차유급휴가수당(원, 세전)', type:'number', show:d => d.rel !== 'free' && d.leaveOn, hint:'비우면 금액 없이 씁니다'},
       {k:'wageDay', l:'임금 지급일(선택)', type:'date', show:d => d.wageOn || (d.rel !== 'free' && d.leaveOn)},
       {k:'sevOn', l:'퇴직금 지급 조항', type:'bool', def:true, show:d => d.rel !== 'free'},
       {k:'sevAmt', l:'퇴직금(원, 세전)', type:'number', show:d => d.rel !== 'free' && d.sevOn},
@@ -1579,80 +1581,128 @@ function zipStore(files) {
 }
 const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const MAROON = '7A1414';
-function wRun(text, f) {
-  const pr = (f.b ? '<w:b/>' : '') + (f.u ? '<w:u w:val="single"/>' : '') + (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.sz ? `<w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>` : '') + (f.sp ? `<w:spacing w:val="${f.sp}"/>` : '');
-  return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}<w:t xml:space="preserve">${xe(text)}</w:t></w:r>`;
+// Word density: 0 normal, 1 and 2 squeeze a document that runs a little over one A4 page back onto one page
+let WD = { sz: 20, line: 300, after: 60, cell: 60, gap: 120, h2: 240 };
+const DENS = [
+  { sz: 20, line: 300, after: 60, cell: 60, gap: 120, h2: 240 },
+  { sz: 19, line: 270, after: 30, cell: 45, gap: 90, h2: 180 },
+  { sz: 18, line: 250, after: 20, cell: 35, gap: 70, h2: 140 }
+];
+// OOXML wants child elements in schema order: build properties as maps, emit in that order
+const P_ORDER = ['keepNext', 'pBdr', 'shd', 'tabs', 'spacing', 'ind', 'jc'];
+const pPr = o => { const x = P_ORDER.filter(k => o[k]).map(k => o[k]).join(''); return x ? `<w:pPr>${x}</w:pPr>` : ''; };
+function wRun(text, f, pre = '') {
+  const pr = (f.b ? '<w:b/>' : '') + (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.sp ? `<w:spacing w:val="${f.sp}"/>` : '') + (f.sz ? `<w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>` : '') + (f.u ? '<w:u w:val="single"/>' : '');
+  return `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}${pre}<w:t xml:space="preserve">${xe(text)}</w:t></w:r>`;
 }
 function wInline(node, f, out) {
   for (const n of node.childNodes) {
-    if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' '); if (t) out.push(wRun(t, f)); continue; }
+    if (n.nodeType === 3) { const t = n.textContent.replace(/[ \t\r\n]+/g, ' '); if (t) out.push({ t, f }); continue; }
     if (n.nodeType !== 1) continue;
     const tag = n.tagName, cl = n.classList;
-    if (tag === 'BR') { out.push('<w:r><w:br/></w:r>'); continue; }
+    if (tag === 'BR') { out.push({ br: 1 }); continue; }
     if (tag === 'BUTTON') continue;
-    if (cl.contains('bl')) { out.push(wRun('\u00a0'.repeat(14), { ...f, u: 1 })); continue; }
+    if (cl.contains('bl')) { out.push({ t: '\u00a0'.repeat(14), f: { ...f, u: 1 } }); continue; }
     const g = { ...f };
     if (tag === 'B' || tag === 'STRONG') g.b = 1;
     if (tag === 'U') g.u = 1;
-    if (tag === 'SMALL') g.sz = 18;
-    if (tag === 'EM') { g.color = MAROON; }
-    if (cl.contains('tg')) { g.b = 1; g.sz = 17; g.color = cl.contains('ok') ? '16794A' : cl.contains('mid') ? 'A35A00' : cl.contains('no') ? 'C2310D' : '555555'; out.push(wRun('[', g)); wInline(n, g, out); out.push(wRun(']', g)); continue; }
+    if (tag === 'SMALL') g.sz = WD.sz - 2;
+    if (tag === 'EM') g.color = MAROON;
+    if (cl.contains('tg')) { g.b = 1; g.sz = WD.sz - 3; g.color = cl.contains('ok') ? '16794A' : cl.contains('mid') ? 'A35A00' : cl.contains('no') ? 'C2310D' : '555555'; out.push({ t: '[', f: g }); wInline(n, g, out); out.push({ t: ']', f: g }); continue; }
     wInline(n, g, out);
   }
   return out;
 }
-const BLOCK = new Set(['P', 'H2', 'H3', 'H4', 'DIV', 'TABLE', 'UL', 'OL', 'ARTICLE', 'SECTION']);
-function wPara(el, f = {}, ppr = '') {
-  const cl = el.classList || { contains: () => false };
-  let p = ppr, rf = { ...f };
-  const ta = el.style?.textAlign;
-  if (el.tagName === 'H2') { p += '<w:jc w:val="center"/><w:spacing w:after="240"/>'; rf = { ...rf, b: 1, sz: cl.contains('long') ? 34 : 40, color: MAROON, sp: cl.contains('long') ? 40 : 80 }; }
-  else if (el.tagName === 'H3') { p += '<w:spacing w:before="200" w:after="60"/>' + (cl.contains('sec') ? `<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="${MAROON}"/></w:pBdr>` : ''); rf = { ...rf, b: 1, sz: cl.contains('sec') ? 23 : 21, color: cl.contains('sec') ? MAROON : rf.color }; }
-  else if (el.tagName === 'H4') { p += '<w:keepNext/><w:spacing w:before="240" w:after="80"/>'; rf = { ...rf, b: 1, sz: 22 }; }
-  if (cl.contains('kick')) { p += '<w:jc w:val="center"/>'; rf = { ...rf, b: 1, sz: 16, color: MAROON, sp: 60 }; }
-  if (cl.contains('pa') && !cl.contains('one')) p += '<w:ind w:left="340" w:hanging="340"/>';
-  if (cl.contains('it')) p += cl.contains('top') ? '<w:ind w:left="320" w:hanging="320"/>' : '<w:ind w:left="680" w:hanging="320"/>';
-  if (cl.contains('nt')) { p += '<w:shd w:val="clear" w:color="auto" w:fill="FFF3CD"/>' + (cl.contains('top') ? '' : '<w:ind w:left="340"/>'); rf = { ...rf, color: 'E00000', sz: 19 }; }
-  if (cl.contains('sl') || ta === 'right') p += '<w:jc w:val="right"/>';
-  if (cl.contains('dt') || ta === 'center') p += '<w:jc w:val="center"/>';
-  if (cl.contains('cf') || cl.contains('box')) { const c = cl.contains('new') ? `<w:left w:val="single" w:sz="18" w:space="6" w:color="${MAROON}"/>` : '<w:top w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/><w:left w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/><w:bottom w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/><w:right w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/>'; p += `<w:pBdr>${c}</w:pBdr>` + (cl.contains('old') ? '<w:shd w:val="clear" w:color="auto" w:fill="F6F6F6"/>' : ''); if (cl.contains('cf')) p += '<w:jc w:val="center"/><w:spacing w:before="300" w:after="200"/>'; }
-  if (cl.contains('foot')) rf = { ...rf, sz: 17, color: '555555' };
-  const runs = wInline(el, rf, []).join('');
-  return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${runs}</w:p>`;
+// runs of one paragraph -> one or more <w:p>: a line break followed by "· " or "* " starts an indented bullet paragraph,
+// and a leading "① " / "1. " / "· " gets a tab so wrapped lines line up under the text
+const LEAD = /^\s*([①-⑳]|\(\d+\)|\d+[.)]|[·*•□])[\s\u00a0]+/;
+function wParas(items, props) {
+  const groups = [[]]; let kinds = [props];
+  items.forEach((it, i) => {
+    if (it.br) {             // a manual line break becomes its own paragraph, so justified text never stretches the line before it
+      const nx = items.slice(i + 1).find(x => !x.br);
+      groups.push([]); kinds.push(nx && /^\s*[·*•]\s/.test(nx.t) ? 'bullet' : 'cont'); return;
+    }
+    groups[groups.length - 1].push(it);
+  });
+  return groups.map((g, gi) => {
+    const k = kinds[gi], last = gi === groups.length - 1, sp = props.spacing || '';
+    const before = gi === 0 ? (sp.match(/w:before="\d+"/) || [''])[0] : 'w:before="0"';
+    const after = last ? (sp.match(/w:after="\d+"/) || [''])[0] : 'w:after="0"';
+    const tightAfter = groups.length === 1 ? {} : { spacing: `<w:spacing ${before} ${after}/>`.replace(/  +/g, ' ') };
+    let o = k === 'cont' ? { ...props, ...tightAfter, ind: props.ind ? props.ind.replace(/ w:hanging="\d+"/, '') : '', tabs: '' } : k === 'bullet' ? { ...props, ind: '<w:ind w:left="560" w:hanging="200"/>', tabs: '<w:tabs><w:tab w:val="left" w:pos="560"/></w:tabs>', ...tightAfter } : { ...props, ...tightAfter };
+    if (k === 'cont') delete o.hang;
+    const runs = []; let first = true;
+    for (const it of g) {
+      if (it.br) { runs.push('<w:r><w:br/></w:r>'); continue; }
+      let t = it.t;
+      if (first) {
+        t = t.replace(/^\s+/, '');
+        const m = (o.hang || k === 'bullet') && t.match(LEAD);
+        if (m) { const mark = m[1] === '*' ? '·' : m[1]; runs.push(wRun(mark, it.f)); runs.push(`<w:r><w:tab/></w:r>`); t = t.slice(m[0].length); }
+        if (!t) { first = false; continue; }
+        first = false;
+      }
+      runs.push(wRun(t, it.f));
+    }
+    delete o.hang;
+    return `<w:p>${pPr(o)}${runs.join('')}</w:p>`;
+  }).join('');
 }
-// children of a container: consecutive inline nodes make one paragraph, block elements convert on their own
-function wBlocks(el, f = {}, ppr = '') {
+const BLOCK = new Set(['P', 'H2', 'H3', 'H4', 'DIV', 'TABLE', 'UL', 'OL', 'ARTICLE', 'SECTION']);
+function wPara(el, f = {}, base = {}) {
+  const cl = el.classList || { contains: () => false };
+  const o = { ...base }; let rf = { ...f };
+  const ta = el.style?.textAlign;
+  if (el.tagName === 'H2') { o.jc = '<w:jc w:val="center"/>'; o.spacing = `<w:spacing w:after="${WD.h2}"/>`; rf = { ...rf, b: 1, sz: cl.contains('long') ? WD.sz + 12 : WD.sz + 18, color: MAROON, sp: cl.contains('long') ? 40 : 80 }; }
+  else if (el.tagName === 'H3') { o.spacing = `<w:spacing w:before="${WD.gap + 60}" w:after="60"/>`; if (cl.contains('sec')) o.pBdr = `<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="${MAROON}"/></w:pBdr>`; rf = { ...rf, b: 1, sz: WD.sz + (cl.contains('sec') ? 3 : 1), color: cl.contains('sec') ? MAROON : rf.color }; }
+  else if (el.tagName === 'H4') { o.keepNext = '<w:keepNext/>'; o.spacing = `<w:spacing w:before="${WD.gap + 100}" w:after="80"/>`; rf = { ...rf, b: 1, sz: WD.sz + 2 }; }
+  if (cl.contains('kick')) { o.jc = '<w:jc w:val="center"/>'; rf = { ...rf, b: 1, sz: 16, color: MAROON, sp: 60 }; }
+  if (cl.contains('pa') && !cl.contains('one')) { o.ind = '<w:ind w:left="300" w:hanging="300"/>'; o.tabs = '<w:tabs><w:tab w:val="left" w:pos="300"/></w:tabs>'; o.hang = 1; }
+  if (cl.contains('it')) { const l = cl.contains('top') ? 300 : 600; o.ind = `<w:ind w:left="${l}" w:hanging="300"/>`; o.tabs = `<w:tabs><w:tab w:val="left" w:pos="${l}"/></w:tabs>`; o.hang = 1; }
+  if (cl.contains('nt')) { o.shd = '<w:shd w:val="clear" w:color="auto" w:fill="FFF3CD"/>'; if (!cl.contains('top')) o.ind = '<w:ind w:left="300"/>'; rf = { ...rf, color: 'E00000', sz: WD.sz - 1 }; }
+  if (cl.contains('sl') || ta === 'right') o.jc = '<w:jc w:val="right"/>';
+  if (cl.contains('dt') || ta === 'center') o.jc = '<w:jc w:val="center"/>';
+  if (el.style?.marginTop) o.spacing = `<w:spacing w:before="${WD.gap + 80}" w:after="${WD.after}"/>`;
+  if (cl.contains('cf') || cl.contains('box')) {
+    o.pBdr = `<w:pBdr>${cl.contains('new') ? `<w:left w:val="single" w:sz="18" w:space="6" w:color="${MAROON}"/>` : ['top', 'left', 'bottom', 'right'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="4" w:color="BBBBBB"/>`).join('')}</w:pBdr>`;
+    if (cl.contains('old')) o.shd = '<w:shd w:val="clear" w:color="auto" w:fill="F6F6F6"/>';
+    if (cl.contains('cf')) { o.jc = '<w:jc w:val="center"/>'; o.spacing = `<w:spacing w:before="${WD.gap * 2}" w:after="${WD.gap}"/>`; }
+  }
+  if (cl.contains('foot')) rf = { ...rf, sz: WD.sz - 3, color: '555555' };
+  return wParas(wInline(el, rf, []), o);
+}
+function wBlocks(el, f = {}, base = {}) {
   const out = []; let buf = null;
-  const flush = () => { if (buf && buf.childNodes.length && buf.textContent.trim() !== '' || buf?.querySelector?.('br,.bl')) out.push(wPara(buf, f, ppr)); buf = null; };
+  const flush = () => { if (buf && (buf.textContent.trim() || buf.querySelector('.bl'))) out.push(wPara(buf, f, base)); buf = null; };
   for (const n of el.childNodes) {
-    if (n.nodeType === 1 && BLOCK.has(n.tagName)) { flush(); out.push(wBlock(n, f)); }
-    else if (n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())) { (buf ||= document.createElement('p')).appendChild(n.cloneNode(true)); }
+    if (n.nodeType === 1 && BLOCK.has(n.tagName)) { flush(); out.push(wBlock(n, f, base)); }
+    else if (n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())) (buf ||= document.createElement('p')).appendChild(n.cloneNode(true));
   }
   flush();
   return out.join('');
 }
-function wBlock(el, f = {}) {
+const NOB = '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
+function wBlock(el, f = {}, base = {}) {
   const tag = el.tagName, cl = el.classList;
   if (tag === 'TABLE') return wTable(el, f);
-  if (tag === 'DIV' && cl.contains('sg')) {          // signature grid: two borderless columns
-    const cells = [...el.children].map(c => `<w:tc><w:tcPr><w:tcW w:w="2500" w:type="pct"/></w:tcPr>${wBlocks(c, f) || '<w:p/>'}</w:tc>`).join('');
-    return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="5045"/><w:gridCol w:w="5045"/></w:tblGrid><w:tr>${cells}</w:tr></w:tbl><w:p/>`;
+  if (tag === 'DIV' && cl.contains('sg')) {
+    const cells = [...el.children].map(c => `<w:tc><w:tcPr><w:tcW w:w="5045" w:type="dxa"/></w:tcPr>${wBlocks(c, f) || '<w:p/>'}</w:tc>`).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="10090" w:type="dxa"/>${NOB}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="5045"/><w:gridCol w:w="5045"/></w:tblGrid><w:tr>${cells}</w:tr></w:tbl><w:p/>`;
   }
-  if (tag === 'DIV' && cl.contains('pb')) return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + wBlocks(el, f);
-  if (tag === 'DIV' && !cl.contains('cf') && !cl.contains('box')) return wBlocks(el, f);
-  if (tag === 'P' && el.closest('.sg')) { return `<w:p>${wInline(el, f, []).join('')}</w:p>`; }
-  if (tag === 'B' && el.closest('.sg')) return `<w:p>${wRun(el.textContent, { ...f, b: 1, color: MAROON })}</w:p>`;
-  return wPara(el, f);
+  if (tag === 'DIV' && cl.contains('pb')) return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + wBlocks(el, f, base);
+  if (tag === 'DIV' && !cl.contains('cf') && !cl.contains('box')) return wBlocks(el, f, base);
+  return wPara(el, f, base);
 }
 function wTable(t, f) {
-  const plain = /border:\s*0/.test(t.getAttribute('style') || '');
-  const rows = [...t.rows], grid = [];               // grid[r][c] = {cell, cs, rs, cont}
-  rows.forEach((tr, r) => {
+  const plain = /border:\s*0/.test(t.getAttribute('style') || ''), art = t.classList.contains('at');
+  const grid = [];
+  [...t.rows].forEach((tr, r) => {
     grid[r] ||= []; let c = 0;
     for (const cell of tr.cells) {
       while (grid[r][c]) c++;
       const cs = cell.colSpan || 1, rs = cell.rowSpan || 1;
-      for (let i = 0; i < rs; i++) { grid[r + i] ||= []; for (let j = 0; j < cs; j++) grid[r + i][c + j] = i === 0 && j === 0 ? { cell, cs, rs } : { cont: i > 0 && j === 0, skip: j > 0, cs, rs: i }; }
+      for (let i = 0; i < rs; i++) { grid[r + i] ||= []; for (let j = 0; j < cs; j++) grid[r + i][c + j] = i === 0 && j === 0 ? { cell, cs, rs } : { cont: i > 0 && j === 0, skip: j > 0, cs }; }
       c += cs;
     }
   });
@@ -1661,34 +1711,39 @@ function wTable(t, f) {
   grid.forEach(row => row.forEach((g, c) => { if (g && g.cell && g.cs === 1 && !cols[c]) cols[c] = g.cell.getBoundingClientRect().width; }));
   const known = cols.reduce((a, x) => a + x, 0), miss = cols.filter(x => !x).length;
   const colW = cols.map(x => Math.round(total * (x || Math.max(tw - known, 0) / Math.max(miss, 1) || tw / ncol) / tw));
-  const bd = plain ? '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>'
-    : '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="BBBBBB"/>`).join('') + '</w:tblBorders>';
+  const bd = plain ? NOB : '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="AAAAAA"/>`).join('') + '</w:tblBorders>';
+  const tight = { spacing: `<w:spacing w:before="0" w:after="${Math.round(WD.after / 2)}"/>` };
   const body = grid.map(row => {
     const tcs = [];
     for (let c = 0; c < ncol; c++) {
       const g = row[c];
-      if (!g) { tcs.push('<w:tc><w:p/></w:tc>'); continue; }
+      if (!g) { tcs.push(`<w:tc><w:tcPr><w:tcW w:w="${colW[c]}" w:type="dxa"/></w:tcPr><w:p/></w:tc>`); continue; }
       if (g.skip) continue;
-      if (g.cont) { tcs.push(`<w:tc><w:tcPr>${g.cs > 1 ? `<w:gridSpan w:val="${g.cs}"/>` : ''}<w:vMerge/></w:tcPr><w:p/></w:tc>`); continue; }
-      const cell = g.cell, th = cell.tagName === 'TH';
       let span = 0; for (let j = 0; j < g.cs; j++) span += colW[c + j] || 0;
-      let pr = `<w:tcW w:w="${span}" w:type="dxa"/>` + (g.cs > 1 ? `<w:gridSpan w:val="${g.cs}"/>` : '') + (g.rs > 1 ? '<w:vMerge w:val="restart"/>' : '') + '<w:vAlign w:val="center"/>';
-      if (th && !plain) pr += '<w:shd w:val="clear" w:color="auto" w:fill="F6F4F2"/>';
+      const gs = g.cs > 1 ? `<w:gridSpan w:val="${g.cs}"/>` : '';
+      if (g.cont) { tcs.push(`<w:tc><w:tcPr><w:tcW w:w="${span}" w:type="dxa"/>${gs}<w:vMerge/></w:tcPr><w:p/></w:tc>`); continue; }
+      const cell = g.cell, th = cell.tagName === 'TH';
+      const pr = `<w:tcW w:w="${span}" w:type="dxa"/>${gs}${g.rs > 1 ? '<w:vMerge w:val="restart"/>' : ''}${th && !plain ? '<w:shd w:val="clear" w:color="auto" w:fill="F3F1EE"/>' : ''}<w:vAlign w:val="center"/>`;
       const ta = cell.style.textAlign || (th || t.classList.contains('c') ? 'center' : '');
-      const jc = ta === 'center' ? '<w:jc w:val="center"/>' : ta === 'right' ? '<w:jc w:val="right"/>' : '';
-      let inner = wBlocks(cell, th ? { ...f, b: 1 } : f, jc);
+      const base = { ...tight, jc: ta === 'center' ? '<w:jc w:val="center"/>' : ta === 'right' ? '<w:jc w:val="right"/>' : art ? '<w:jc w:val="both"/>' : '' };
+      let inner = wBlocks(cell, th ? { ...f, b: 1 } : f, base);
       if (!inner || /<\/w:tbl>$/.test(inner)) inner += '<w:p/>';
       tcs.push(`<w:tc><w:tcPr>${pr}</w:tcPr>${inner}</w:tc>`);
     }
     return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${tcs.join('')}</w:tr>`;
   }).join('');
-  return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${bd}<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${colW.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${body}</w:tbl><w:p><w:pPr><w:spacing w:after="0" w:line="120" w:lineRule="exact"/></w:pPr></w:p>`;
+  const m = art ? WD.cell + 30 : WD.cell;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/>${bd}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${m}" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="${m}" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${colW.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${body}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${WD.gap}" w:lineRule="exact"/></w:pPr></w:p>`;
 }
 function buildDocx() {
-  const body = wBlocks($('paper'));
+  const paper = $('paper');
+  const pages = paper.scrollHeight / (paper.offsetWidth * 297 / 210);    // preview length in A4 pages
+  WD = DENS[pages <= 1.02 ? 0 : pages <= 1.22 ? 1 : pages <= 1.5 ? 2 : 0];
+  const body = wBlocks(paper);
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="907" w:bottom="1020" w:left="907" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="맑은 고딕" w:cs="Malgun Gothic"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="ko-KR" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  const mar = WD === DENS[0] ? 1020 : 800;
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${mar}" w:right="908" w:bottom="${mar}" w:left="908" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Malgun Gothic" w:eastAsia="맑은 고딕" w:hAnsi="Malgun Gothic" w:cs="Malgun Gothic"/><w:sz w:val="${WD.sz}"/><w:szCs w:val="${WD.sz}"/><w:lang w:val="ko-KR" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${WD.after}" w:line="${WD.line}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
   return zipStore([
     ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
