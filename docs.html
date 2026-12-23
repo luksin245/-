@@ -105,6 +105,7 @@ textarea{min-height:84px;resize:vertical;line-height:1.5}
 .paper .box.new{border-left:3px solid #7a1414;margin:0 0 6px;min-height:0;padding:8px 12px}
 .paper .tg{display:inline-block;font-size:11.5px;font-weight:700;line-height:1.5;padding:0 6px;border:1px solid;border-radius:3px;vertical-align:1px;white-space:nowrap}
 .paper .tg.ok{color:#16794a}.paper .tg.mid{color:#a35a00}.paper .tg.no{color:#c2310d}.paper .tg.info{color:#555}
+.sync{font-size:13px;color:var(--dim);padding:0 4px}.sync.ok{color:var(--ok)}.sync.bad{color:var(--acc-ink)}
 .edbar{max-width:794px;margin:0 auto 14px;background:#fff7e0;color:#4a3800;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.55;display:flex;gap:12px;align-items:center}
 .edbar[hidden]{display:none}.edbar .btn{flex:none;background:#fff;color:#111}
 #bEdit[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -171,6 +172,7 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
       <button class="btn" id="bSample">예시 채우기</button>
       <button class="btn" id="bReset">비우기</button>
       <button class="btn" id="bBackup">백업</button>
+      <span class="sync" id="syncSt" title="같은 Claude 계정으로 연 작성기끼리 업종 문구·업종·회사 정보·초안을 자동으로 맞춥니다.">☁ 확인 중…</span>
     </div>
     <div class="checks" id="checks" aria-live="polite"></div>
     <form class="panel" id="form" autocomplete="off"></form>
@@ -235,8 +237,11 @@ function kor(n) {
 const M = (d, k) => V('M:' + k, num(d[k]) ? `금 ${won(num(d[k]))}원(금 ${kor(num(d[k]))}원)` : `금 ${BL}원`);
 const store = {
   get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { return false; } if (SYNC_KEYS.includes(k)) syncSoon(); return true; },
+  raw(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }   // no sync echo
 };
+const SYNC_KEYS = ['cw.clauses', 'cw.inds', 'cw.presetEdits', 'cw.company', 'cw.firm', 'cw.drafts'];
+let syncSoon = () => {};
 const SECRET_KEYS = ['emRrn'];   // never saved to drafts or reload snapshots
 const strip = d => { const o = { ...d }; SECRET_KEYS.forEach(k => delete o[k]); return o; };
 
@@ -1572,6 +1577,7 @@ function bkSummary(o) {
 const bkNow = () => Object.fromEntries(BK_KEYS.map(k => [k, store.get(k, null)]).filter(([, v]) => v !== null && v !== ''));
 function backupDialog() {
   dialog('백업', `<p class="note">이 브라우저에 저장된 업종별 조항 편집, 직접 만든 업종, 업종 기본 문구, 회사 정보, 초안을 파일 하나로 받아 다른 기기에서 불러올 수 있어요. 주민등록번호는 초안에 저장되지 않으므로 백업에도 들어가지 않습니다.</p>
+<p class="note">${esc(syncLine())}</p>
 <p style="margin:10px 0 4px"><b>지금 저장된 것</b><br><span class="note">${esc(bkSummary(bkNow()))}</span></p>
 <div class="bar" style="margin:8px 0 16px"><button type="button" class="btn pri" data-bkout="1">백업 파일 받기</button><button type="button" class="btn" data-bkcopy="1">백업 내용 복사</button></div>
 <p style="margin:0 0 4px"><b>불러오기</b> <span class="note">— 지금 내용에 합칩니다. 같은 문단·업종은 백업 쪽으로 바뀝니다.</span></p>
@@ -1682,11 +1688,127 @@ $('dlgB').addEventListener('click', e => {
   if (del) { store.set('cw.drafts', drafts.filter(z => String(z.id) !== del)); loadDrafts(); }
 });
 
+/* ================= sync: this browser ⇄ the viewer's private db subtree =================
+   One document per unit (data/users/<id>/<unit>): inds, presetEdits, company, firm, cl.<doc>.<industry>, dr.<draftId>,
+   body {v, at}. localStorage stays the working copy; cw.sync remembers the hash and time of what was last in step. */
+const sync = { col: null, ready: false, state: 'wait', at: 0, busy: false, again: false, timer: 0 };
+const hashOf = x => { const t = JSON.stringify(x ?? null); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return String(h); };
+const syncMeta = () => store.get('cw.sync', { h: {}, at: {} });
+function syncUnits() {
+  const u = {};
+  const inds = store.get('cw.inds', []); if (inds.length) u.inds = inds;
+  const pe = store.get('cw.presetEdits', {}); if (Object.keys(pe).length) u.presetEdits = pe;
+  const co = store.get('cw.company', null); if (co && Object.values(co).some(Boolean)) u.company = co;
+  const f = store.get('cw.firm', ''); if (f) u.firm = f;
+  for (const [sc, v] of Object.entries(CL())) u['cl.' + sc.replace('|', '.')] = { scope: sc, arts: v };
+  for (const x of store.get('cw.drafts', [])) u['dr.' + x.id] = x;
+  return u;
+}
+function putLocal(id, v) {
+  if (id === 'inds') store.raw('cw.inds', v);
+  else if (id === 'presetEdits') store.raw('cw.presetEdits', v);
+  else if (id === 'company') store.raw('cw.company', v);
+  else if (id === 'firm') store.raw('cw.firm', v);
+  else if (id.startsWith('cl.')) { const cl = CL(); cl[v.scope] = v.arts; store.raw('cw.clauses', cl); }
+  else if (id.startsWith('dr.')) { const dr = store.get('cw.drafts', []).filter(x => String(x.id) !== String(v.id)); dr.push(v); dr.sort((a, b) => b.id - a.id); store.raw('cw.drafts', dr); }
+}
+function dropLocal(id) {
+  if (id === 'inds') store.raw('cw.inds', []);
+  else if (id === 'presetEdits') store.raw('cw.presetEdits', {});
+  else if (id === 'company') store.raw('cw.company', {});
+  else if (id === 'firm') store.raw('cw.firm', '');
+  else if (id.startsWith('cl.')) { const cl = CL(); delete cl[id.slice(3).replace('.', '|')]; store.raw('cw.clauses', cl); }
+  else if (id.startsWith('dr.')) store.raw('cw.drafts', store.get('cw.drafts', []).filter(x => 'dr.' + x.id !== id));
+}
+// first meeting of this browser's data and the account's: keep both sides' items, the account winning on the same item
+function mergeUnit(id, mine, theirs) {
+  if (id === 'inds') return [...theirs, ...mine.filter(x => !theirs.some(y => y.id === x.id))];
+  if (id === 'presetEdits') { const o = { ...mine }; for (const k in theirs) o[k] = { ...(mine[k] || {}), ...theirs[k] }; return o; }
+  if (id.startsWith('cl.')) { const arts = { ...mine.arts }; for (const a in theirs.arts) arts[a] = [...(mine.arts[a] || []).filter(x => !theirs.arts[a].some(y => y.orig === x.orig)), ...theirs.arts[a]]; return { scope: theirs.scope, arts }; }
+  return theirs;
+}
+function syncLine() {
+  return ({ ok: `자동 동기화 켜짐 — 같은 Claude 계정으로 연 작성기끼리 자동으로 맞춰집니다${sync.at ? ` (마지막 ${new Date(sync.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })})` : ''}.`,
+    wait: '자동 동기화 연결 중이에요. 연결되기 전까지는 이 기기에만 저장됩니다.',
+    saving: '자동 동기화 중이에요.',
+    off: '이 화면에서는 자동 동기화를 쓸 수 없어요(Claude에 로그인한 상태로 작성기를 열면 켜집니다). 다른 기기로 옮기려면 백업을 쓰세요.',
+    bad: '자동 동기화에 문제가 있어요. 이 기기에는 그대로 저장되며, 다른 기기로 옮기려면 백업을 쓰세요.' })[sync.state];
+}
+function syncShow(st) {
+  if (st) sync.state = st;
+  const el = $('syncSt'); if (!el) return;
+  el.textContent = { ok: '☁ 동기화됨', wait: '☁ 연결 중…', saving: '☁ 저장 중…', off: '☁ 동기화 꺼짐', bad: '☁ 동기화 오류' }[sync.state];
+  el.className = 'sync' + (sync.state === 'ok' ? ' ok' : sync.state === 'bad' ? ' bad' : '');
+  el.title = syncLine();
+}
+async function syncPush() {
+  if (!sync.ready) return;
+  if (sync.busy) { sync.again = true; return; }
+  sync.busy = true; syncShow('saving');
+  try {
+    do {
+      sync.again = false;
+      const u = syncUnits(), meta = syncMeta();
+      for (const id in u) {
+        const h = hashOf(u[id]); if (meta.h[id] === h) continue;
+        const at = Date.now();
+        await sync.col.doc(id).set({ v: u[id], at });
+        meta.h[id] = h; meta.at[id] = at; store.raw('cw.sync', meta);
+      }
+      for (const id of Object.keys(meta.h)) if (!(id in u)) { await sync.col.doc(id).delete(); delete meta.h[id]; delete meta.at[id]; store.raw('cw.sync', meta); }
+    } while (sync.again);
+    sync.at = Date.now(); syncShow('ok');
+  } catch (e) {
+    syncShow('bad');
+    if (e?.code === 'quota_exceeded') toast('동기화 저장 공간이 가득 찼어요. 오래된 초안을 지워 주세요');
+  } finally { sync.busy = false; }
+}
+syncSoon = () => { clearTimeout(sync.timer); sync.timer = setTimeout(syncPush, 800); };
+function syncRedraw() {
+  // never rebuild the form under the cursor; the preview is safe to redraw unless a clause is being edited
+  if (!document.activeElement?.closest?.('#form')) { for (const k in state.data) { const x = state.data[k], co = store.get('cw.company', {}); COMPANY_KEYS.forEach(c => { if (c in x && !x[c] && co[c]) x[c] = co[c]; }); } drawForm(); }
+  if (!document.activeElement?.closest?.('.ed')) drawPreview();
+}
+function onSyncSnap(snap) {
+  const meta = syncMeta(), local = syncUnits(); let changed = false;
+  const seen = new Set();
+  for (const doc of snap.docs) {
+    const id = doc.id, body = doc.data(); seen.add(id);
+    if (!body || !('v' in body)) continue;
+    if (meta.at[id] !== undefined && body.at <= meta.at[id]) continue;    // already have it (or it is our own echo)
+    let v = body.v;
+    if (meta.h[id] === undefined && id in local) v = mergeUnit(id, local[id], v);
+    putLocal(id, v); changed = true;
+    meta.h[id] = hashOf(body.v); meta.at[id] = body.at;                    // a merged value then differs and is pushed
+  }
+  if (!snap.metadata.fromCache) {
+    // gone from the account since we were last in step: removed on another device
+    for (const id of Object.keys(meta.h)) if (!seen.has(id) && !snap.metadata.hasPendingWrites) {
+      if (meta.at[id] !== undefined && syncUnits()[id] !== undefined && hashOf(syncUnits()[id]) === meta.h[id]) { dropLocal(id); changed = true; }
+      delete meta.h[id]; delete meta.at[id];
+    }
+  }
+  store.raw('cw.sync', meta);
+  if (changed) syncRedraw();
+  if (!snap.metadata.fromCache) { clearTimeout(sync.wait); sync.at = Date.now(); if (!sync.ready) { sync.ready = true; } syncShow('ok'); syncPush(); }
+}
+async function syncStart() {
+  try {
+    const db = await window.claude?.use?.('db'), user = await window.claude?.use?.('user');
+    const uid = await user?.id?.();
+    if (!db || !uid) { syncShow('off'); return; }
+    sync.col = db.collection('data/users/' + uid);
+    syncShow('wait');
+    sync.wait = setTimeout(() => { if (!sync.ready) syncShow('wait'); }, 10000);
+    sync.col.onSnapshot(onSyncSnap, () => { clearTimeout(sync.wait); syncShow(sync.ready ? 'bad' : 'off'); });
+  } catch { syncShow('off'); }
+}
+
 /* ================= boot ================= */
 function start(saved) {
   if (saved && saved.cur && saved.data && TYPES.some(t => t.id === saved.cur)) state = { notes: true, ...saved };
   window.claude?.hot?.snapshot?.(() => ({ cur: state.cur, notes: state.notes, data: Object.fromEntries(Object.entries(state.data).map(([k, v]) => [k, strip(v)])) }));
-  drawTabs(); drawForm(); drawPreview();
+  drawTabs(); drawForm(); drawPreview(); syncShow(); syncStart();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
