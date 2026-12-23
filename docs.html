@@ -350,12 +350,12 @@ const END_TXT = {
   ck: ['개인정보·자료 인계 및 사본 파기', '업무용 자료·전자파일 반납', '회사 물품(열쇠·출입카드 등) 반납', '회사 계정·공유 드라이브 권한 반납', '진행 중인 업무 인계'].join('\n')
 };
 function endAgreement(d) {
-  const free = d.rel === 'free', P_ = free ? (val(d, 'freeName') || '강사') : '근로자', word = val(d, 'docWord') || '합의서';
+  const retire = d.type === 'retire', free = !retire && d.rel === 'free', P_ = free ? (val(d, 'freeName') || '강사') : '근로자', word = val(d, 'docWord') || '합의서';
   const pj = (a, b) => jo(P_, a, b);
   const E = free ? '계약 종료일' : '퇴직일', after = free ? '계약 종료 후' : '퇴직 후';
   const fill = t => esc(t).replace(/\{p\}는/g, P_ + pj('는', '은')).replace(/\{p\}가/g, P_ + pj('가', '이')).replace(/\{p\}/g, P_).replace(/\{e\}/g, E).replace(/\{after\}/g, after).replace(/\{in\}/g, free ? '계약기간 중' : '재직 중');
   const ls = k => lines(d[k]).map(fill);
-  const why = d.endKind === 'custom' ? T(d, 'reason') : esc({ resign: free ? `${P_} 본인의 의사에 따른 위촉계약 종료` : '근로자 본인의 의사에 따른 사직', expire: '계약기간 만료', agree: '상호 합의에 따른 ' + (free ? '위촉계약 종료' : '근로관계 종료') }[d.endKind] || '');
+  const why = retire ? '회사의 권고에 따른 사직(권고사직)' : d.endKind === 'custom' ? T(d, 'reason') : esc({ resign: free ? `${P_} 본인의 의사에 따른 위촉계약 종료` : '근로자 본인의 의사에 따른 사직', expire: '계약기간 만료', agree: '상호 합의에 따른 ' + (free ? '위촉계약 종료' : '근로관계 종료') }[d.endKind] || '');
   const blankDate = '20&emsp;&emsp;년&emsp;&emsp;월&emsp;&emsp;일';
   const dateOr = k => fmtDate(val(d, k)) ? D(d, k) : blankDate;
   const money = k => num(d[k]) ? `${won(num(d[k]))}원` : `${'_'.repeat(16)}원`;
@@ -367,7 +367,8 @@ function endAgreement(d) {
     `<br>* ${free ? '계약 종료일' : '퇴직일'}:&emsp;${D(d, 'endDate')}${val(d, 'lastDay') ? `&ensp;(마지막 ${free ? '강의' : '근무'}일: ${D(d, 'lastDay')})` : ''}` +
     `<br>* ${free ? '계약 종료 사유' : '퇴직 사유'}:&emsp;${why}` +
     (free && d.keepDuty ? `<br>${esc(P_)}${pj('는', '은')} 계약 종료일까지 확정된 일정을 성실히 이행한다.` : '')];
-  list.push({ key: 'end', t: free ? '계약의 종료' : '근로관계의 종료', p: endP });
+  if (retire) endP.push('근로자는 회사의 사직 권고를 충분히 검토한 후 자유로운 의사로 이를 수락하였음을 확인한다.');
+  list.push({ key: 'end', t: free ? '계약의 종료' : '근로관계의 종료', p: endP, note: retire ? '권고사직은 회사가 권하고 근로자가 받아들여 합의로 끝내는 것입니다. 근로자가 거부했는데 끝내면 해고가 되어 정당한 사유와 해고 절차가 필요합니다.' : '' });
   const from = val(d, 'wageFrom') ? D(d, 'wageFrom') : blankDate;
   const pay = val(d, 'wageDay') ? ` ${D(d, 'wageDay')}에` : '';
   const mp = [];
@@ -378,12 +379,14 @@ function endAgreement(d) {
     else if (leave) mp.push(`회사는 미사용 연차유급휴가수당 ${money('leaveAmt')}(세전)을 관계 법령에 따른 공제 후${pay} 지급한다.`);
     if (d.sevOn) mp.push(`회사는 최초 입사일부터 퇴직일까지의 계속근로기간 전체${d.sevBiz ? '(사업소득으로 처리된 기간을 포함한다)' : ''}에 대하여 산정한 퇴직금 금 ${money('sevAmt')}(세전)을 관계 법령에 따른 원천징수액을 공제한 후 근로자 명의의 계좌로 지급한다.`);
   }
-  if (hasDeal) mp.push(`회사는 ${free ? '계약' : '근로관계'} 종료와 관련한 원만한 해결을 위하여 ${esc(P_)}에게 합의금 ${money('amount')}(세전)을 지급한다. 합의금은 관계 법령에 따른 제세공과금을 원천징수한 후, 효력발생일로부터 ${T(d, 'payWithin')}일 이내에 지급한다.`);
+  if (retire) mp.push(`회사는 근로자에게 퇴직 위로금으로 금 ${money('amount')}(세전)을 ${val(d, 'payDate') ? D(d, 'payDate') : blankDate}까지 근로자 명의의 계좌로 지급하며, 관계 법령에 따른 세금은 원천징수한다. 위로금은 임금, 퇴직금, 연차유급휴가수당 등 법령상 지급 의무가 있는 금품과는 별도로 지급한다.`);
+  else if (hasDeal) mp.push(`회사는 ${free ? '계약' : '근로관계'} 종료와 관련한 원만한 해결을 위하여 ${esc(P_)}에게 합의금 ${money('amount')}(세전)을 지급한다. 합의금은 관계 법령에 따른 제세공과금을 원천징수한 후, 효력발생일로부터 ${T(d, 'payWithin')}일 이내에 지급한다.`);
   const ref = mp.length === 1 ? '전항' : mp.length === 2 ? '제1항 및 제2항' : `제1항부터 제${mp.length}항까지`;
   if (mp.length) mp.push(`${esc(P_)}${pj('는', '은')} ${ref}의 금원을 수령함으로써, ${free ? '위촉계약' : '근로관계'} 및 그 종료와 관련하여 회사로부터 지급받아야 할 ${free ? '강사료, 퇴직금 상당액' : '임금, 퇴직금, 연차유급휴가수당, 연장근로수당, 휴일근로수당'} 등 명칭 여하를 불문한 일체의 금원이 모두 정산되었으며, 회사에 대하여 추가적인 금원을 청구하지 아니함을 확인한다.`);
   const paysWage = d.wageOn || (!free && d.leaveOn), paysSev = !free && d.sevOn;
-  const mt = free ? (d.wageOn ? '강사료 및 정산금' : '정산금') : paysWage && paysSev ? '임금 및 퇴직금 정산' : paysSev ? '퇴직금 정산' : paysWage ? '임금 정산' : '합의금 및 정산';
+  const mt = retire ? (paysWage || paysSev ? `${paysWage && paysSev ? '임금·퇴직금' : paysSev ? '퇴직금' : '임금'} 및 위로금 정산` : '위로금의 지급') : free ? (d.wageOn ? '강사료 및 정산금' : '정산금') : paysWage && paysSev ? '임금 및 퇴직금 정산' : paysSev ? '퇴직금 정산' : paysWage ? '임금 정산' : '합의금 및 정산';
   if (mp.length) list.push({ key: 'money', t: mt, p: mp });
+  if (retire) list.push({ key: 'ins', t: '고용보험 신고', p: ['회사는 근로자의 고용보험 피보험자격 상실 신고 시 상실 사유를 "회사의 권유에 의한 퇴사"로 사실대로 신고한다.'], note: '권고사직은 실업급여를 받을 수 있는 사유입니다. 고용 관련 지원금을 받는 사업장은 감원으로 지원이 제한될 수 있으니 미리 확인하세요.' });
   if (d.privOn && ls('privText').length) list.push({ key: 'duty', t: '개인정보 및 자료', p: ls('privText') });
   if (d.retOn && ls('retText').length) list.push({ key: 'duty', t: d.handOn ? '자료·물품 반납' : '자료 반납 및 업무 인계', p: ls('retText') });
   if (d.handOn && ls('handText').length) list.push({ key: 'duty', t: '업무 인계', p: ls('handText') });
@@ -396,7 +399,7 @@ function endAgreement(d) {
   lines(d.extra).forEach(x => lastP.push(esc(x)));
   lastP.push(`본 ${word}는 2부를 작성하여 회사와 ${esc(P_)}${pj('가', '이')} 서명·날인한 후 각 1부씩 보관한다.`);
   list.push({ t: d.ckOn && ck.length && dutyRef ? '이행 확인 및 기타' : '기타', p: [lastP.join('<br>')] });
-  const title = (free ? `${P_} 위촉계약 종료 ${word}` : `근로관계 종료 ${word}`).replace(/\s+/g, '').split('').join(' ');
+  const title = (retire ? `권고사직 ${word}` : free ? `${P_} 위촉계약 종료 ${word}` : `근로관계 종료 ${word}`).replace(/\s+/g, '').split('').join(' ');
   return `<h2 class="long">${esc(title)}</h2>
 <table class="ptb"><tr><th>${esc(P_)}</th><th>성명</th><td>${C(d, 'emName')}</td><th>생년월일</th><td>${DC(d, 'emBirth')}</td><th>연락처</th><td>${C(d, 'emTel')}</td></tr>
 <tr><th>회사</th><th>상호명</th><td colspan="3">${C(d, 'coName')}</td><th>대표자</th><td>${C(d, 'coCeo')} (인)</td></tr></table>
@@ -941,21 +944,18 @@ const AGR = {
     {t:'직원 (을)', show:d => d.type !== 'damage', f:[...PERSON_B, {k:'emAddr', l:'주소', w:1}, {k:'emTel', l:'연락처'}]},
     {t:'갑', show:d => d.type === 'damage', f:[{k:'aName', l:'성명(상호)'}, {k:'aBirth', l:'생년월일'}, {k:'aAddr', l:'주소', w:1}, {k:'aRole', l:'갑의 지위', def:'가해자'}]},
     {t:'을', show:d => d.type === 'damage', f:[{k:'bName', l:'성명(상호)'}, {k:'bBirth', l:'생년월일'}, {k:'bAddr', l:'주소', w:1}, {k:'bRole', l:'을의 지위', def:'피해자'}]},
-    {t:'종료 내용', show:d => d.type === 'retire', f:[
-      {k:'endDate', l:'고용종료일', type:'date'}, {k:'lastDay', l:'마지막 근무일', type:'date'}
-    ]},
-    {t:'종료 합의 설정', show:d => d.type === 'end', f:[
-      {k:'rel', l:'계약 관계', type:'select', opts:[['emp','근로계약(근로자)'],['free','위촉계약(강사·프리랜서)']], def:'emp'},
+    {t:'종료 합의 설정', show:d => d.type === 'end' || d.type === 'retire', f:[
+      {k:'rel', l:'계약 관계', type:'select', opts:[['emp','근로계약(근로자)'],['free','위촉계약(강사·프리랜서)']], def:'emp', show:d => d.type === 'end'},
       {k:'docWord', l:'서류 이름', type:'select', opts:[['합의서','합의서'],['확인서','확인서']], def:'합의서'},
       {k:'freeName', l:'상대방 호칭', def:'강사', show:d => d.rel === 'free', hint:'예) 강사 / 트레이너 / 디자이너'},
       {k:'hireDate', l:'최초 입사일', type:'date', show:d => d.rel !== 'free', hint:'비우면 "20  년  월  일" 빈칸'},
       {k:'endDate', l:d => d.rel === 'free' ? '계약 종료일' : '퇴직일', type:'date'},
       {k:'lastDay', l:d => d.rel === 'free' ? '마지막 강의(근무)일' : '마지막 근무일', type:'date'},
-      {k:'endKind', l:'종료 사유', type:'select', opts:[['resign','본인의 의사에 따른 종료(사직)'],['expire','계약기간 만료'],['agree','상호 합의'],['custom','직접 입력']], def:'resign', w:1},
-      {k:'reason', l:'종료 사유 직접 입력', w:1, show:d => d.endKind === 'custom'},
-      {k:'keepDuty', l:'"종료일까지 확정된 일정을 성실히 이행한다" 문장', type:'bool', def:true, w:1, show:d => d.rel === 'free'}
+      {k:'endKind', show:d => d.type === 'end', l:'종료 사유', type:'select', opts:[['resign','본인의 의사에 따른 종료(사직)'],['expire','계약기간 만료'],['agree','상호 합의'],['custom','직접 입력']], def:'resign', w:1},
+      {k:'reason', l:'종료 사유 직접 입력', w:1, show:d => d.type === 'end' && d.endKind === 'custom'},
+      {k:'keepDuty', l:'"종료일까지 확정된 일정을 성실히 이행한다" 문장', type:'bool', def:true, w:1, show:d => d.type === 'end' && d.rel === 'free'}
     ]},
-    {t:'금품 정산', show:d => d.type === 'end', f:[
+    {t:'금품 정산', show:d => d.type === 'end' || d.type === 'retire', f:[
       {k:'wageOn', l:d => d.rel === 'free' ? '강사료 정산 조항' : '임금 정산 조항', type:'bool', def:true},
       {k:'leaveOn', l:'미사용 연차수당 포함', type:'bool', def:true, show:d => d.rel !== 'free'},
       {k:'wageFrom', l:d => d.rel === 'free' ? '정산 강사료 기간 시작' : '정산 임금 기간 시작', type:'date', show:d => d.wageOn, hint:'"○부터 종료일까지의 임금"'},
@@ -966,7 +966,7 @@ const AGR = {
       {k:'sevAmt', l:'퇴직금(원, 세전)', type:'number', show:d => d.rel !== 'free' && d.sevOn},
       {k:'sevBiz', l:'"사업소득으로 처리된 기간을 포함한다" 문구', type:'bool', def:false, w:1, show:d => d.rel !== 'free' && d.sevOn, hint:'프리랜서로 처리하던 기간이 있었던 경우'}
     ]},
-    {t:'인계 · 비밀유지 조항', show:d => d.type === 'end', f:[
+    {t:'인계 · 비밀유지 조항', show:d => d.type === 'end' || d.type === 'retire', f:[
       {k:'privOn', l:'개인정보 및 자료 조항', type:'bool', def:true},
       {k:'privText', l:'개인정보 및 자료(한 줄에 한 항)', type:'textarea', w:1, show:d => d.privOn, def:d => END_TXT.priv},
       {k:'retOn', l:'자료·물품 반납 조항', type:'bool', def:true},
@@ -992,12 +992,12 @@ const AGR = {
     {t:'합의금 · 조항', f:[
       {k:'amount', l:d => d.type === 'retire' ? '위로금(원)' : d.type === 'end' ? '합의금(원, 세전, 선택)' : '합의금(원, 세전)', type:'number', hint:'' },
       {k:'payWithin', l:'합의금 지급 기한(효력발생일로부터 N일)', type:'number', def:'14', show:d => d.type === 'end' && num(d.amount) > 0},
-      {k:'payDate', l:'지급 기한(날짜)', type:'date', show:d => d.type !== 'end'},
-      {k:'account', l:'입금 계좌(은행/계좌번호/예금주)', w:1, show:d => d.type !== 'end'},
+      {k:'payDate', l:d => d.type === 'retire' ? '위로금 지급일' : '지급 기한(날짜)', type:'date', show:d => d.type !== 'end'},
+      {k:'account', l:'입금 계좌(은행/계좌번호/예금주)', w:1, show:d => d.type !== 'end' && d.type !== 'retire'},
 
-      {k:'noSue', l:'부제소(일체의 법적 절차 포기)', type:'bool', def:true, w:1, show:d => d.type !== 'end'},
-      {k:'secret', l:'비밀유지·비방 금지', type:'bool', def:true, w:1, show:d => d.type !== 'end'},
-      {k:'refund', l:'위반 시 합의금 반환', type:'bool', def:true, w:1, show:d => d.type !== 'end'},
+      {k:'noSue', l:'부제소(일체의 법적 절차 포기)', type:'bool', def:true, w:1, show:d => d.type !== 'end' && d.type !== 'retire'},
+      {k:'secret', l:'비밀유지·비방 금지', type:'bool', def:true, w:1, show:d => d.type !== 'end' && d.type !== 'retire'},
+      {k:'refund', l:'위반 시 합의금 반환', type:'bool', def:true, w:1, show:d => d.type !== 'end' && d.type !== 'retire'},
       {k:'extra', l:'기타 합의 사항(한 줄에 한 항)', type:'textarea', w:1},
       SIGNDATE, FIRM
     ]}
@@ -1006,7 +1006,7 @@ const AGR = {
   checks(d) {
     const c = [];
     if (!num(d.amount) && d.type !== 'end') c.push(['w', '합의금(위로금)을 입력하세요.']);
-    if (d.type === 'end') {
+    if (d.type === 'end' || d.type === 'retire') {
       const yrs = d.hireDate && d.endDate ? days(d.hireDate, d.endDate) / 365 : 0;
       if (d.rel !== 'free' && yrs >= 1 && !(d.sevOn && num(d.sevAmt))) c.push(['w', `계속근로 ${Math.floor(yrs * 10) / 10}년입니다. 주 15시간 이상 근무했다면 법정 퇴직금을 지급해야 합니다. 퇴직금 조항과 금액을 넣으세요.`]);
       if (!d.wageOn && !(d.rel !== 'free' && (d.sevOn || d.leaveOn)) && !num(d.amount)) c.push(['w', '임금·퇴직금·합의금이 모두 빠져 있어 정산 조항이 없습니다. 지급할 금품이 정말 없는지 확인하세요.']);
@@ -1050,7 +1050,7 @@ ${arts([
       '직원이 본 합의 이전에 제1항의 절차를 제기한 경우, 효력발생일로부터 7일 이내에 이를 취하한다.'
     ], note:'퇴직 후 체결하는 부제소 합의는 유효하지만, 법정 금품(임금·퇴직금 등)을 먼저 정확히 계산해 지급하는 것이 다툼을 줄입니다.'};
     const extra = lines(d.extra).length && {t:'기타', p: lines(d.extra).map(esc)};
-    if (t === 'end') return endAgreement(d);
+    if (t === 'end' || t === 'retire') return endAgreement(d);
     if (t === 'settle') return `<h2>합 의 서</h2>${tbl}
 <p>${T(d,'coName')}(이하 "회사")${JW(d,'coName')} ${T(d,'emName')}(이하 "직원")은(는), ${D(d,'prevEnd')}자로 종료된 회사와 직원 사이의 종전 계약 관계와 관련하여 발생하였거나 향후 발생할 수 있는 일체의 분쟁을 원만하고 종국적으로 해결하기 위하여 다음과 같이 합의한다.</p>
 ${arts([
@@ -1066,17 +1066,7 @@ ${arts([
   extra,
   {t:'기타', p:['본 합의서에 명시되지 아니한 사항은 상호 협의하여 정하거나 관계 법령에 따른다.', '본 합의와 관련하여 분쟁이 발생하는 경우 관할법원은 회사의 소재지를 관할하는 법원으로 한다.']}
 ])}${sign}${firmLine(d, '합의서')}`;
-    // retire
-    return `<h2>권 고 사 직 합 의 서</h2>${tbl}${head('근로관계의 종료에 관하여 다음과 같이')}
-${arts([
-  {t:'근로관계의 종료', p:[`회사와 직원은 회사의 권고에 따라 직원이 이를 수락하는 방식으로 ${D(d,'endDate')}자로 근로관계를 종료하기로 합의한다(마지막 근로일: ${D(d,'lastDay')}).`]},
-  {t:'위로금의 지급', p:[`회사는 직원에게 퇴직 위로금으로 ${M(d,'amount')}을 ${D(d,'payDate')}까지 직원 명의의 계좌${val(d,'account') ? `(${C(d,'account')})` : ''}로 지급하며, 관계 법령에 따른 세금은 원천징수한다.`, '위로금은 퇴직금, 미지급 임금, 미사용 연차휴가수당 등 법령상 지급 의무가 있는 금품과는 별도로 지급하며, 해당 금품은 근로기준법 및 근로자퇴직급여 보장법에 따라 정산하여 지급한다.']},
-  {t:'고용보험 신고', p:['회사는 직원의 고용보험 피보험자격 상실 신고 시 상실 사유를 "회사의 권유에 의한 퇴사"로 사실대로 신고한다.']},
-  noSueArt, secretArt,
-  d.refund && {t:'위반의 효과', p:['직원이 부제소 또는 비밀유지 조항을 위반한 경우, 직원은 지급받은 위로금 전액을 회사에 반환한다.']},
-  extra,
-  {t:'효력', p:['본 합의서는 2부를 작성하여 회사와 직원이 서명·날인한 후 각 1부씩 보관한다.']}
-])}${sign}${firmLine(d, '합의서')}`;
+    return endAgreement(d);   // retire
   }
 };
 
