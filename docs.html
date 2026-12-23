@@ -46,6 +46,7 @@ legend .mini{margin-inline-start:auto;font:600 13px var(--body);color:var(--acc-
 input[type=text],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid var(--line);background:var(--field);border-radius:7px;padding:9px 10px;font-size:16px;min-height:44px}
 textarea{min-height:84px;resize:vertical;line-height:1.5}
 .chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}
+.chk[hidden]{display:none}
 .chk input{width:20px;height:20px;flex:none;accent-color:var(--acc)}
 .checks{background:var(--soft);border-radius:10px;padding:14px 16px;margin:14px 0}
 .checks h3{margin:0 0 8px;font:800 19px var(--head)}
@@ -190,6 +191,7 @@ dialog h3{margin:0 0 10px;font:800 24px var(--head)}
       <strong id="pvTitle">미리보기</strong>
       <div class="bar" style="margin:0">
         <label class="chk"><input type="checkbox" id="notes" checked> 컨설팅 메모</label>
+        <label class="chk" id="layWrap"><input type="checkbox" id="lay" checked> 표 양식</label>
         <button class="btn" id="bEdit" aria-pressed="false">조항 편집</button>
         <button class="btn pri" id="bWord">Word 받기</button>
         <button class="btn" id="bPrint">인쇄 · PDF</button>
@@ -304,7 +306,7 @@ function arts(list, opt = {}) {
       + p.items.map((x, j) => `<p class="it${one ? ' top' : ''}">${j + 1}.&nbsp;&nbsp;${txt(x)}</p>`).join('')
       + (p.sign ? `<p class="sl">${p.sign}: ${BL} (서명 또는 인)</p>` : '')
       + note(p.note, one)).join('');
-    if (opt.table) return `<table class="at"><tr><th><b>제${n}조</b><br>${a.t}</th><td>${a.pre || ''}${body}${note(a.note, true)}</td></tr></table>`;
+    if (opt.table || (ctx && ctx.table)) return `<table class="at"><tr><th><b>제${n}조</b><br>${a.t}</th><td>${a.pre || ''}${body}${note(a.note, true)}</td></tr></table>`;
     return `<h4><em>제${n}조</em> (${a.t})</h4>${a.pre || ''}${body}${note(a.note, true)}`;
   }).join('');
 }
@@ -399,7 +401,7 @@ function endAgreement(d) {
 <table class="ptb"><tr><th>${esc(P_)}</th><th>성명</th><td>${C(d, 'emName')}</td><th>생년월일</th><td>${DC(d, 'emBirth')}</td><th>연락처</th><td>${C(d, 'emTel')}</td></tr>
 <tr><th>회사</th><th>상호명</th><td colspan="3">${C(d, 'coName')}</td><th>대표자</th><td>${C(d, 'coCeo')} (인)</td></tr></table>
 <p>본 ${word}(이하 "${word}")는 ${fmtDate(val(d, 'signDate')) ? D(d, 'signDate') : '20&emsp;&ensp;.&emsp;&ensp;.&emsp;&ensp;.'}에<br>${T(d, 'coName')} (이하 "회사")${JW(d, 'coName')} ${T(d, 'emName')} (이하 "${esc(P_)}") 사이에서 ${word === '합의서' ? '체결' : '작성'}되었다.</p>
-${arts(list, { table: true })}
+${arts(list)}
 <p style="text-align:center;margin-top:22px">상기 본인은 본 ${word}의 내용을 충분히 숙지하고 자유로운 의사에 따라 서명·날인함을 확인하며,<br>본 ${word}의 내용에 대하여 이의가 없음을 확인합니다.</p>
 <p style="text-align:center;margin:18px 0 6px;word-spacing:.3em">${fmtDate(val(d, 'signDate')) || '20&emsp;&emsp;년&emsp;&emsp;월&emsp;&emsp;일'}&emsp;&emsp;성명&ensp;${val(d, 'emName') ? C(d, 'emName') : BL}&ensp;(인)</p>${firmLine(d, word)}`;
 }
@@ -1479,7 +1481,10 @@ function drawPreview() {
   $('notes').checked = showNotes;
   const scope = `${state.cur}|${'ind' in d ? d.ind : 'all'}`;
   const editing = !!(state.editing && t.clauses);
-  ORIGS = []; artCtx = { scope, d, edit: editing, stats: [] };
+  const lay = store.get('cw.layout', {});
+  const table = lay[state.cur] !== 'plain';
+  $('lay').checked = table; $('layWrap').hidden = !t.clauses;
+  ORIGS = []; artCtx = { scope, d, edit: editing, stats: [], table };
   $('paper').innerHTML = t.render(d);
   const stats = artCtx.stats; artCtx = null;
   $('paper').classList.toggle('editing', editing);
@@ -1735,6 +1740,7 @@ $('tabs').addEventListener('keydown', e => {
   switchTab(TYPES[(i + TYPES.length) % TYPES.length].id); $('tabs').querySelector('[aria-selected=true]').focus();
 });
 $('notes').addEventListener('change', e => { state.notes = e.target.checked; drawPreview(); });
+$('lay').addEventListener('change', e => { const lay = store.get('cw.layout', {}); lay[state.cur] = e.target.checked ? 'table' : 'plain'; store.set('cw.layout', lay); drawPreview(); });
 $('bSample').onclick = () => { const t = cur(); const d = defaults(t); Object.assign(d, t.sample); if (t.presetKeys) applyPreset(d, t.presetKeys); Object.assign(d, t.sample); state.data[state.cur] = d; drawForm(); drawPreview(); toast('가상의 사업장·인물로 예시를 채웠어요'); };
 $('bReset').onclick = () => { state.data[state.cur] = defaults(cur()); drawForm(); drawPreview(); };
 $('bSave').onclick = saveDraft;
