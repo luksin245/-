@@ -19,7 +19,7 @@
   const DEF = {
     type: 'branch', fye: 12, sme: true, audit: false, faithful: false, vat: true, vatMode: 'each', vatSmall: false,
     emp: true, half: false, free: true, daily: false, other: false, payroll: false, inv: false,
-    revenue: 0, rental: false, extra: ''
+    revenue: 0, rental: false, cut: 0, cutTo: 2027, extra: ''
   };
 
   const L = (law, art) => ({ t: `${law} ${art}`, u: `https://www.law.go.kr/법령/${law.replace(/ /g, '%20')}/${art.split(' ')[0]}` });
@@ -225,12 +225,14 @@
   }
 
   // 법인세 + 법인지방소득세 예상 (공제·감면·이월결손금 반영 전)
-  function corpTax(p, special, start) {
-    if (!(p > 0)) return { nat: 0, loc: 0 };
+  // cut는 창업중소기업 감면율(%). 100% 감면이 아니면 이익의 7%(중소기업 최저한세)는 남고, 지방세에는 감면이 없다(조특법 6·132)
+  function corpTax(p, special, start, cut) {
+    if (!(p > 0)) return { nat: 0, loc: 0, cut: 0 };
     const d = start && start < '2026-01-01' ? 0.01 : 0; // 2026년 전에 시작한 사업연도는 1%p 낮다
     const st = special ? [[0, 0.20], [2e10, 0.22], [3e11, 0.25]] : [[0, 0.10], [2e8, 0.20], [2e10, 0.22], [3e11, 0.25]];
     const nat = st.reduce((s, [lo, r], i) => s + Math.max(0, Math.min(p, st[i + 1]?.[0] ?? Infinity) - lo) * (r - d), 0);
-    return { nat: Math.round(nat), loc: Math.round(nat / 10) };
+    const off = cut >= 100 ? nat : cut > 0 ? Math.max(0, Math.min(nat * cut / 100, nat - p * 0.07)) : 0;
+    return { nat: Math.round(nat - off), loc: Math.round(nat / 10), cut: Math.round(off) };
   }
 
   /* ── 카드내역·세금계산서 파일 읽기 ── */

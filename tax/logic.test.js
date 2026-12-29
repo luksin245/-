@@ -89,9 +89,14 @@ test('부가세 납부·환급', () => {
   A.equal(T.vatId('2027-12-31'), 'vat-2027-2f'); A.equal(T.vatId('2027-09-30'), 'vat-2027-2p'); A.equal(T.vatId('2027-03-01', true), 'vat-2027-1f');
 });
 test('법인세율', () => {
-  A.deepEqual(T.corpTax(3e8, false, '2027-01-01'), { nat: 4e7, loc: 4e6 });
+  A.deepEqual(T.corpTax(3e8, false, '2027-01-01'), { nat: 4e7, loc: 4e6, cut: 0 });
   A.equal(T.corpTax(3e8, true, '2027-01-01').nat, 6e7); A.equal(T.corpTax(3e8, false, '2025-01-01').nat, 37e6);
   A.equal(T.corpTax(3e11, false, '2027-01-01').nat, 655.8e8); A.equal(T.corpTax(-1).nat, 0);
+});
+test('청년창업 감면', () => {
+  A.deepEqual(T.corpTax(2612018, false, '2026-01-01', 50), { nat: 182841, loc: 26120, cut: 78361 });
+  A.deepEqual(T.corpTax(1e9, false, '2026-01-01', 50), { nat: 9e7, loc: 18e6, cut: 9e7 });
+  A.deepEqual(T.corpTax(1e7, false, '2026-01-01', 100), { nat: 0, loc: 1e5, cut: 1e6 });
 });
 test('값 읽기', () => {
   A.deepEqual(['1,200원', '-3,000', '(500)', '△70', '', 'abc'].map(T.toNum), [1200, -3000, -500, -70, null, null]);
