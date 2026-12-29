@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>지사 세금 데스크</title>
-<meta name="claude:search" content="법인 지사 대표가 쓰는 세금 신고 일정표이자 비용 장부. 회사 상황을 고르면 법인세·부가세·원천세·지방세 마감일을 계산하고, 카드내역 엑셀을 올리면 비용과 부가세 공제를 계산하고, 수입을 넣으면 부가세를 낼지 환급받을지 보여준다. 흰 바탕에 노란 마감 카드가 있는 세금 캘린더, 택스 플래너.">
+<meta name="claude:search" content="법인 지사 대표가 쓰는 세금 신고 일정표이자 비용 장부. 회사 상황을 고르면 법인세·부가세·원천세·지방세 마감일을 계산하고, 수입과 비용을 정리한 엑셀이나 카드내역을 올리면 비용 인정액과 부가세를 계산해, 낼지 환급받을지 보여준다. 흰 바탕에 노란 마감 카드가 있는 세금 캘린더, 택스 플래너.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -88,8 +88,9 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding-block:24px 48px;
 
 <section id="v-expenses" hidden><div class="w">
   <div id="sl-expenses"><section id="imp" aria-labelledby="imph">
-    <h2 id="imph">파일 올려서 한 번에 넣기</h2><p class="mut">카드사나 홈택스에서 받은 엑셀·CSV를 올리면 항목과 부가세를 자동으로 계산합니다. 파일은 이 브라우저 안에서만 읽고, 카드번호는 저장하지 않습니다.</p>
-    <div class="f"><label>무슨 파일인가요<select id="i-src"><optgroup label="쓴 돈"><option value="corp">법인카드 사용내역</option><option value="pcard">임직원 개인카드 사용내역</option><option value="inv">받은 세금계산서 (매입)</option></optgroup><optgroup label="번 돈"><option value="sinv">발행한 세금계산서 (매출)</option><option value="scard">카드·현금영수증 매출</option></optgroup></select></label>
+    <h2 id="imph">엑셀로 한 번에 넣기</h2><p class="mut">수입과 비용을 한 파일에 정리해 올리면 항목과 부가세를 자동으로 계산합니다. 카드사나 홈택스에서 받은 파일도 그대로 올릴 수 있습니다. 파일은 이 브라우저 안에서만 읽고, 카드번호는 저장하지 않습니다.</p>
+    <div class="bar" style="margin:0 0 14px"><button id="i-tpl" hidden>엑셀 양식 받기</button><span class="sm mut">쓰던 엑셀도 됩니다. 날짜, 거래처, 금액 칸이 있고 시트 이름이나 ‘구분’ 칸에 수입·비용이 적혀 있으면 읽습니다.</span></div>
+    <div class="f"><label>무슨 파일인가요<select id="i-src"><option value="mine">내가 정리한 엑셀 (수입·비용)</option><optgroup label="쓴 돈"><option value="corp">법인카드 사용내역</option><option value="pcard">임직원 개인카드 사용내역</option><option value="inv">받은 세금계산서 (매입)</option></optgroup><optgroup label="번 돈"><option value="sinv">발행한 세금계산서 (매출)</option><option value="scard">카드·현금영수증 매출</option></optgroup></select></label>
     <label>파일<input type="file" id="i-file" accept=".xlsx,.xls,.csv,.txt,.htm,.html" multiple></label></div>
     <p id="i-msg" role="status" style="margin:12px 0 0" hidden></p><div id="i-out"></div>
   </section></div>
@@ -208,7 +209,7 @@ function put(kind, id, v) {
 }
 async function connect() {
   const use = n => self.claude?.use ? self.claude.use(n).catch(() => null) : Promise.resolve(null);
-  use('downloads').then(d => { dl = d; $('ics').hidden = $('csv').hidden = !d; });
+  use('downloads').then(d => { dl = d; $('ics').hidden = $('csv').hidden = $('i-tpl').hidden = !d; });
   const slow = setTimeout(() => S.ready || net('저장소 연결이 늦어지고 있습니다. 연결되면 자동으로 이어집니다.', 1), 10000);
   const [db, user] = await Promise.all([use('db'), use('user')]), uid = db && user ? await user.id() : null;
   if (!uid) {
@@ -332,46 +333,51 @@ $('csv').onclick = () => {
 /* ── 파일 올리기 ── */
 const readFile = f => new Promise((ok, no) => {
   const w = new Worker('reader.js'), end = (fn, v) => { clearTimeout(t); w.terminate(); fn(v); }, t = setTimeout(() => end(no, 'slow'), 30000);
-  w.onmessage = e => e.data.error ? end(no, e.data.error) : end(ok, e.data.sheets); w.onerror = () => end(no, 'read');
+  w.onmessage = e => e.data.error ? end(no, e.data.error) : end(ok, e.data); w.onerror = () => end(no, 'read');
   f.arrayBuffer().then(b => w.postMessage(b, [b]), () => end(no, 'read'));
 });
 const impMsg = (m, bad) => { $('i-msg').hidden = !m; $('i-msg').textContent = m; $('i-msg').className = bad ? 'lbad' : ''; };
 async function load() {
   const fs = [...$('i-file').files]; if (!fs.length) return;
   if (!S.ready) { $('i-file').value = ''; return impMsg('저장소에 연결된 뒤 다시 올려 주세요.', 1); }
-  impMsg('파일을 읽고 있습니다.'); const sheets = [], fail = [], src = $('i-src').value;
-  for (const f of fs) try { sheets.push(...await readFile(f)); } catch (e) { fail.push(`${f.name}: ${e === 'password' ? '비밀번호가 걸려 있습니다. 엑셀에서 열어 비밀번호를 풀고 다시 저장한 뒤 올려 주세요.' : '읽지 못했습니다. 엑셀에서 열어 .xlsx로 다시 저장한 뒤 올려 주세요.'}`); }
+  impMsg('파일을 읽고 있습니다.'); const sheets = [], names = [], fail = [], src = $('i-src').value;
+  for (const f of fs) try { const d = await readFile(f); sheets.push(...d.sheets); names.push(...d.names); } catch (e) { fail.push(`${f.name}: ${e === 'password' ? '비밀번호가 걸려 있습니다. 엑셀에서 열어 비밀번호를 풀고 다시 저장한 뒤 올려 주세요.' : '읽지 못했습니다. 엑셀에서 열어 .xlsx로 다시 저장한 뒤 올려 주세요.'}`); }
   $('i-file').value = '';
-  const income = src === 'sinv' || src === 'scard', o = T.readSheets(sheets, src, today(), income ? S.in : S.ex);
-  S.imp = o.rows.length ? { income, rows: o.rows, only: false } : null; impDraw();
-  if (!o.rows.length) return impMsg(fail.join(' ') || (o.found ? '표는 찾았지만 넣을 내역이 없습니다.' : '날짜와 금액 칸을 찾지 못했습니다. 첫 줄에 ‘이용일자’, ‘가맹점명’, ‘이용금액’ 같은 제목이 있는 파일인지 확인해 주세요.'), 1);
+  const mine = src === 'mine', o = mine ? T.readMine(sheets, names, today(), S.ex, S.in) : T.readSheets(sheets, src, today(), src === 'sinv' || src === 'scard' ? S.in : S.ex);
+  S.imp = o.rows.length ? { rows: o.rows, only: false } : null; impDraw();
+  if (!o.rows.length) return impMsg(fail.join(' ') || (o.lost?.length ? '수입인지 비용인지 알 수 없습니다. 시트 이름을 ‘수입’, ‘비용’으로 바꾸거나 ‘구분’ 칸에 적어 주세요.' : o.found ? '표는 찾았지만 넣을 내역이 없습니다.' : '날짜와 금액 칸을 찾지 못했습니다. 첫 줄에 ‘이용일자’, ‘가맹점명’, ‘이용금액’ 같은 제목이 있는 파일인지 확인해 주세요.'), 1);
   const dup = o.rows.filter(x => x.dup).length;
-  impMsg([`${o.rows.length}건을 읽었습니다.`, o.cut ? `취소된 결제와 관련된 ${o.cut}줄은 뺐습니다.` : '', dup ? `이미 있는 것 같은 ${dup}건은 선택하지 않았습니다.` : '', o.bad ? `날짜를 읽지 못한 ${o.bad}줄은 빠졌으니 직접 넣어 주세요.` : '', ...fail].filter(Boolean).join(' '), o.bad || fail.length);
+  const ni = o.rows.filter(x => x.income).length, lost = (o.lost || []).reduce((s, x) => s + x[1], 0);
+  impMsg([mine ? `수입 ${ni}건, 비용 ${o.rows.length - ni}건을 읽었습니다.` : `${o.rows.length}건을 읽었습니다.`, lost ? `수입인지 비용인지 알 수 없는 ${lost}줄은 빠졌습니다. ‘구분’ 칸에 적어 주세요.` : '', o.cut ? `취소된 결제와 관련된 ${o.cut}줄은 뺐습니다.` : '', dup ? `이미 있는 것 같은 ${dup}건은 선택하지 않았습니다.` : '', o.bad ? `날짜를 읽지 못한 ${o.bad}줄은 빠졌으니 직접 넣어 주세요.` : '', ...fail].filter(Boolean).join(' '), o.bad || lost || fail.length);
 }
 $('i-file').onchange = $('i-src').onchange = load;
+$('i-tpl').onclick = async () => { let b; try { const x = await fetch('template.json'); if (!x.ok) throw 0; b = Uint8Array.from(atob((await x.json()).xlsx), c => c.charCodeAt(0)); } catch { return toast('양식을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); } save('수입비용_양식.xlsx', new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), '양식을 받았습니다. 채운 뒤 여기에 다시 올려 주세요.'); };
 function impRow(x, i) {
-  const why = S.imp.income ? '' : T.vatWhy(x.doc, cfg()), r = S.imp.income ? null : T.judge(x.doc, cfg());
-  return `<div class="im${x.on ? '' : ' off'}" data-i="${i}"><label class="p"><input type="checkbox" data-w="on"${x.on ? ' checked' : ''} aria-label="${esc(x.doc.shop)} 넣기"></label><div><b>${esc(x.doc.shop || '이름 없음')}</b> · ${won(x.doc.amt)}<br><span class="sm mut">${esc(x.doc.date)}</span>${x.flags.length ? ` <span class="sm lwarn">${x.flags.map(esc).join(' · ')}</span>` : ''}</div><select data-w="cat" aria-label="${esc(x.doc.shop)} 항목">${(S.imp.income ? T.INCS : T.CATS).map(([v, t]) => `<option value="${v}"${v === (x.doc.cat || x.doc.kind) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${S.imp.income ? `<span class="sm">부가세 ${won(T.incVat(x.doc))}</span>` : `<label class="ck" title="${esc(why)}"><input type="checkbox" data-w="claim"${!why && x.doc.claim !== false ? ' checked' : ''}${why ? ' disabled' : ''}>${why ? '공제 없음' : `공제 ${won(r.vat || r.skip)}`}</label>`}</div>`;
+  const why = x.income ? '' : T.vatWhy(x.doc, cfg()), r = x.income ? null : T.judge(x.doc, cfg());
+  return `<div class="im${x.on ? '' : ' off'}" data-i="${i}"><label class="p"><input type="checkbox" data-w="on"${x.on ? ' checked' : ''} aria-label="${esc(x.doc.shop)} 넣기"></label><div>${S.imp.rows.some(y => !y.income !== !x.income) ? `<span class="sm mut">${x.income ? '수입' : '비용'}</span> ` : ''}<b>${esc(x.doc.shop || '이름 없음')}</b> · ${won(x.doc.amt)}<br><span class="sm mut">${esc(x.doc.date)}</span>${x.flags.length ? ` <span class="sm lwarn">${x.flags.map(esc).join(' · ')}</span>` : ''}</div><select data-w="cat" aria-label="${esc(x.doc.shop)} 항목">${(x.income ? T.INCS : T.CATS).map(([v, t]) => `<option value="${v}"${v === (x.doc.cat || x.doc.kind) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${x.income ? `<span class="sm">부가세 ${won(T.incVat(x.doc))}</span>` : `<label class="ck" title="${esc(why)}"><input type="checkbox" data-w="claim"${!why && x.doc.claim !== false ? ' checked' : ''}${why ? ' disabled' : ''}>${why ? '공제 없음' : `공제 ${won(r.vat || r.skip)}`}</label>`}</div>`;
 }
 function impSum() {
-  const a = S.imp.rows.filter(x => x.on), f = g => a.reduce((s, x) => s + g(x.doc), 0), c = cfg();
-  $('i-sum').innerHTML = `<div><span>선택</span><b>${a.length}건</b></div><div><span>${S.imp.income ? '받은 돈' : '쓴 돈'}</span><b>${won(f(d => d.amt))}</b></div>` + (S.imp.income ? `<div><span>매출 부가세</span><b>${won(f(T.incVat))}</b></div><div><span>부가세 뺀 수입</span><b>${won(f(d => d.amt - T.incVat(d)))}</b></div>` : `<div><span>부가세 공제 예상</span><b>${won(f(d => T.judge(d, c).vat))}</b></div><div><span>비용 인정 예상</span><b>${won(f(d => T.judge(d, c).deduct))}</b></div>`);
+  const a = S.imp.rows.filter(x => x.on), f = (inc, g) => a.reduce((s, x) => s + (!!x.income === inc ? g(x.doc) : 0), 0), c = cfg(), has = inc => S.imp.rows.some(x => !!x.income === inc), d = (t, v) => `<div><span>${t}</span><b>${v}</b></div>`;
+  $('i-sum').innerHTML = has(true) && has(false) ? d('수입', won(f(true, d => d.amt))) + d('매출 부가세', won(f(true, T.incVat))) + d('비용', won(f(false, d => d.amt))) + d('부가세 공제 예상', won(f(false, d => T.judge(d, c).vat)))
+    : d('선택', a.length + '건') + (has(true) ? d('받은 돈', won(f(true, d => d.amt))) + d('매출 부가세', won(f(true, T.incVat))) + d('부가세 뺀 수입', won(f(true, d => d.amt - T.incVat(d)))) : d('쓴 돈', won(f(false, d => d.amt))) + d('부가세 공제 예상', won(f(false, d => T.judge(d, c).vat))) + d('비용 인정 예상', won(f(false, d => T.judge(d, c).deduct))));
   $('i-save').textContent = `${a.length}건 저장`; $('i-save').disabled = !a.length;
 }
 function impDraw() {
   const p = S.imp; if (!p) { $('i-out').innerHTML = ''; return; }
   const n = p.rows.filter(x => x.flags.length).length; if (!n) p.only = false;
-  $('i-out').innerHTML = `<div class="sum" id="i-sum"></div><div class="bar"><button class="go" id="i-save"></button><button id="i-no">올린 내역 버리기</button>${n ? `<label class="ck" style="align-items:center"><input type="checkbox" id="i-only"${p.only ? ' checked' : ''}>확인할 ${n}건만 보기</label>` : ''}</div><div id="i-list" style="margin-top:10px">${p.rows.map((x, i) => !p.only || x.flags.length ? impRow(x, i) : '').join('')}</div>`;
+  $('i-out').innerHTML = `<div class="sum" id="i-sum"></div><div class="bar"><button class="go" id="i-save"></button><button id="i-no">올린 내역 버리기</button>${n ? `<label class="ck" style="align-items:center"><input type="checkbox" id="i-only"${p.only ? ' checked' : ''}>확인할 ${n}건만 보기</label>` : ''}</div>${p.rows.some(x => x.noEv) ? `<label style="margin-top:12px;max-width:420px">증빙이 비어 있는 ${p.rows.filter(x => x.noEv).length}건은 무엇으로 결제했나요<select id="i-ev">${opt(T.EVS)}</select></label>` : ''}<div id="i-list" style="margin-top:10px">${p.rows.map((x, i) => !p.only || x.flags.length ? impRow(x, i) : '').join('')}</div>`;
+  if ($('i-ev')) $('i-ev').value = p.rows.find(x => x.noEv).doc.ev;
   impSum();
 }
 $('i-out').addEventListener('change', e => {
   if (e.target.id === 'i-only') { S.imp.only = e.target.checked; return impDraw(); }
+  if (e.target.id === 'i-ev') { S.imp.rows.forEach(x => { if (x.noEv) { x.doc.ev = e.target.value; x.flags = x.flags.filter(t => t !== '증빙이 비어 있음'); if (x.doc.ev === 'none') x.flags.push('증빙이 비어 있음'); } }); impDraw(); return $('i-ev').focus(); }
   const w = e.target.dataset.w, el = e.target.closest('.im'); if (!w) return;
   const i = +el.dataset.i, x = S.imp.rows[i], redo = j => { const o = document.querySelector(`#i-list [data-i="${j}"]`); if (o) o.outerHTML = impRow(S.imp.rows[j], j); };
   if (w === 'on') x.on = e.target.checked; else if (w === 'claim') x.doc.claim = e.target.checked;
-  else if (S.imp.income) { x.doc.kind = e.target.value; if (['zero', 'exempt', 'out'].includes(x.doc.kind) || !x.doc.vatAmt) delete x.doc.vatAmt; }
+  else if (x.income) { x.doc.kind = e.target.value; if (['zero', 'exempt', 'out'].includes(x.doc.kind) || !x.doc.vatAmt) delete x.doc.vatAmt; }
   else { // 같은 가맹점은 한 번에 바꾼다
-    let n = 0; S.imp.rows.forEach((y, j) => { if (j === i || (x.doc.shop && y.doc.shop === x.doc.shop)) { y.doc.cat = e.target.value; y.flags = y.flags.filter(t => !/항목|개인적|접대비로/.test(t)); if (j !== i) { n++; redo(j); } } });
+    let n = 0; S.imp.rows.forEach((y, j) => { if (!y.income && (j === i || (x.doc.shop && y.doc.shop === x.doc.shop))) { y.doc.cat = e.target.value; y.flags = y.flags.filter(t => !/항목|개인적|접대비로/.test(t)); if (j !== i) { n++; redo(j); } } });
     if (n) toast(`같은 가맹점 ${n}건도 함께 바꿨습니다.`);
   }
   redo(i); document.querySelector(`#i-list [data-i="${i}"] [data-w="${w}"]`)?.focus({ preventScroll: true }); impSum();
@@ -381,12 +387,13 @@ $('i-out').addEventListener('click', async e => {
   if (e.target.id !== 'i-save') return;
   const p = S.imp, a = p.rows.filter(x => x.on), b = e.target; if (!S.ready) return toast('아직 저장소에 연결되지 않아 저장하지 못했습니다.');
   $('i-out').inert = true; $('i-file').disabled = $('i-src').disabled = true; b.textContent = '저장하는 중';
-  const ok = new Set(await putMany(p.income ? 'in' : 'ex', a, n => b.textContent = `${n} / ${a.length}건 저장 중`));
+  const ok = new Set(); // 수입을 먼저, 비용을 나중에 저장한다
+  for (const inc of [true, false]) { const l = a.filter(x => !!x.income === inc), n0 = ok.size; if (l.length) (await putMany(inc ? 'in' : 'ex', l, n => b.textContent = `${n0 + n} / ${a.length}건 저장 중`)).forEach(i => ok.add(i)); }
   $('i-out').inert = false; $('i-file').disabled = $('i-src').disabled = false;
   const rest = a.filter(x => !ok.has(x.id)), last = a.map(x => x.doc.date).sort().at(-1);
   fyKey = T.fiscal(last, cfg().fye, 'corp')[1]; vpKey = T.vatId(last, cfg().vatSmall);
   if (rest.length) { p.rows = rest; impDraw(); impMsg(`${ok.size}건을 저장했고 ${rest.length}건이 남았습니다. 저장을 다시 눌러 주세요.`, 1); }
-  else { S.imp = null; impDraw(); impMsg(`${ok.size}건을 저장했습니다. ${p.income ? '위에서 부가세 결과를 확인하세요.' : '아래 비용 장부와 ‘수입·부가세’에서 결과를 확인하세요.'}`); }
+  else { S.imp = null; impDraw(); impMsg(`${ok.size}건을 저장했습니다. ‘수입·부가세’에서 결과를 확인하세요.`); }
   draw();
 });
 
@@ -463,7 +470,7 @@ function sync() {
 
 /* ── 시작 ── */
 const V = ['schedule', 'expenses', 'vat', 'setup'];
-function route(e) { const h = V.includes(location.hash.slice(1)) ? location.hash.slice(1) : V[0]; V.forEach(v => { $('v-' + v).hidden = v !== h; document.querySelector(`nav [href="#${v}"]`).toggleAttribute('aria-current', v === h); }); if ($('sl-' + h) && !$('sl-' + h).contains($('imp'))) { $('sl-' + h).append($('imp')); if (!S.imp) { $('i-src').value = h === 'vat' ? 'sinv' : 'corp'; impMsg(''); } } if (e) scrollTo(0, 0); }
+function route(e) { const h = V.includes(location.hash.slice(1)) ? location.hash.slice(1) : V[0]; V.forEach(v => { $('v-' + v).hidden = v !== h; document.querySelector(`nav [href="#${v}"]`).toggleAttribute('aria-current', v === h); }); if ($('sl-' + h) && !$('sl-' + h).contains($('imp'))) { $('sl-' + h).append($('imp')); if (!S.imp) { impMsg(''); } } if (e) scrollTo(0, 0); }
 addEventListener('hashchange', route);
 const start = d => {
   if (d?.form) { const v = d.form; for (const k of ['date', 'cat', 'ev', 'shop', 'memo', 'book']) $('x-' + k).value = v[k]; $('x-amt').value = scom(v.amt); $('x-taxed').checked = v.taxed; $('x-claim').checked = v.claim !== false; }

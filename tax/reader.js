@@ -11,6 +11,6 @@ onmessage = ({ data: buf }) => {
       else try { s = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { s = new TextDecoder('euc-kr').decode(b); }
       wb = XLSX.read(s.replace(/^\ufeff/, ''), { type: 'string', raw: true });
     }
-    postMessage({ sheets: wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '', blankrows: false })) });
+    postMessage({ names: wb.SheetNames, sheets: wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '', blankrows: false })) });
   } catch (e) { postMessage({ error: /password|encrypt/i.test(e?.message) ? 'password' : 'read' }); }
 };

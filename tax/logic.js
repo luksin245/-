@@ -353,11 +353,74 @@
       if (x.date > now) flags.push('미래 날짜');
       const dup = have[id] ? 2 : near.has(x.date + '|' + x.amt) ? 1 : 0;
       if (dup) flags.unshift(dup === 2 ? '이미 저장됨' : '같은 날 같은 금액이 이미 있음');
-      return { id, doc, flags, dup, on: !dup && !x.maybe };
+      return { id, income, doc, flags, dup, on: !dup && !x.maybe };
     }).sort((a, b) => a.doc.date < b.doc.date ? 1 : a.doc.date > b.doc.date ? -1 : 0);
     return { found, income, rows: rowsOut, bad, cut };
   }
 
-  const api = { vatWhy, INCS, incVat, vatId, vatPeriod, vatReport, corpTax, guessCat, toNum, toDate, readSheets, ymd, eom, add, dow, diff, shift, events, judge, entLimit, car, fiscal, ics, CATS, EVS, DEF };
+  /* ── 직접 정리한 엑셀: 수입과 비용이 한 파일에 있다 ── */
+  const ALIAS = [['fine', /과태료|벌금|범칙|가산세/], ['gift', /경조/], ['ent', /접대|기업업무추진/], ['meal', /복리후생|식대|식비|회식|간식/], ['hotel', /숙박|출장/], ['car', /차량|승용차|유류|주유|주차/], ['truck', /화물차|경차/], ['trip', /여비|교통|항공|철도|택시|버스/], ['free', /프리랜서|3\.3|사업소득/], ['pay', /급여|상여|인건비|월급|퇴직/], ['fin', /이자|보험|금융/], ['asset', /비품|장비|가구|기계|집기/], ['supply', /소모품|사무용품|도서|인쇄/], ['rent', /임차|임대|월세|관리비/], ['ad', /광고|선전|마케팅/], ['comm', /통신|공공요금|전기|수도|가스/], ['fee', /수수료|외주|용역|구독/], ['tax', /세금|공과/], ['self', /개인/]];
+  const EVA = [['pcard', /개인\s*카드/], ['inv', /세금\s*계산서/], ['bill', /계산서/], ['cash', /현금\s*영수증/], ['corp', /카드/], ['wh', /원천/], ['simple', /간이|영수증/], ['wire', /이체|계좌|송금|현금|통장/], ['none', /없음|무증빙/]];
+  const KIA = [['zero', /영세|수출/], ['exempt', /면세|(^|[^금])계산서/], ['inv', /세금\s*계산서/], ['card', /카드|현금\s*영수증/], ['out', /이자|보조금|지원금|배당|매출이 아닌/], ['etc', /과세|매출|현금|이체/]];
+  const pick = (list, alias, t) => !t ? '' : list.find(([, l]) => l === t)?.[0] || alias.find(([, re]) => re.test(t))?.[0] || '';
+  const INW = /수입|매출|입금|수익/, EXW = /비용|지출|매입|출금|경비/;
+  function mineHead(rows) {
+    for (let at = 0; at < Math.min(rows.length, 60); at++) {
+      const h = rows[at].map(x => String(x ?? '').replace(/\s+/g, '')), f = re => { const i = h.findIndex(x => re.test(x)); return i < 0 ? null : i; };
+      const c = { date: f(/^(날짜|일자|일시|거래일|작성일|사용일|이용일|승인일|결제일|지출일|입금일|수입일|발행일)/), inn: f(/^(수입|매출|입금)(액|금액|\(|$)/), out: f(/^(지출|비용|출금|매입)(액|금액|\(|$)/), amt: f(/^(금액|합계|총액|총금액|합계금액|결제금액|이용금액|승인금액|거래금액)/), sup: f(/^공급(가|금)/), vat: f(/^(부가(가치)?세(액|\(원\))?$|세액|vat)/i),
+        shop: f(/^(거래처|가맹점|상호|업체|사용처)/) ?? f(/^(내용|적요|내역)/), side: f(/^(구분|수입\/|수입지출|입출금)/), cat: f(/^(항목|계정|분류|비용항목|종류)/), ev: f(/^(증빙|결제수단|결제방법|지급수단)/), claim: f(/공제/), memo: f(/^(메모|비고|설명|품목|목적)/) };
+      if (c.date != null && (c.amt != null || c.inn != null || c.out != null || c.sup != null)) return { c, at };
+    }
+    return null;
+  }
+  function readMine(sheets, names, now, haveEx, haveIn) {
+    const res = { found: false, rows: [], bad: 0, cut: 0, noEv: 0, lost: [] }, known = new Map(), seen = {};
+    for (const v of Object.values(haveEx)) if (v?.shop && v.cat && v.cat !== 'todo') known.set(shopKey(v.shop), v.cat);
+    const near = [haveEx, haveIn].map(h => new Set(Object.values(h).filter(Boolean).map(v => v.date + '|' + v.amt)));
+    sheets.forEach((rows, si) => {
+      const nm = names[si] || ''; if (/^(안내|목록)$/.test(nm.trim())) return;
+      const f = mineHead(rows); if (!f) return; res.found = true;
+      const { c } = f, body = rows.slice(f.at + 1), get = (r, k) => c[k] == null ? '' : r[c[k]], str = (r, k) => String(get(r, k) ?? '').trim();
+      const bySheet = INW.test(nm) && !EXW.test(nm) ? true : EXW.test(nm) && !INW.test(nm) ? false : null, trust = c.vat != null && body.some(r => toNum(get(r, 'vat')));
+      let lost = 0;
+      for (const r of body) {
+        const parts2 = [], a = toNum(get(r, 'amt')), i = toNum(get(r, 'inn')), o = toNum(get(r, 'out')), sup = toNum(get(r, 'sup')); let vat = toNum(get(r, 'vat'));
+        const base = a ?? (sup != null ? sup + (vat || 0) : null), sd = str(r, 'side'), side = INW.test(sd) ? true : EXW.test(sd) ? false : bySheet;
+        if (c.inn != null && c.out != null) { if (i) parts2.push([true, i]); if (o) parts2.push([false, o]); }
+        else if (i && c.amt == null) parts2.push([true, i]); else if (o && c.amt == null) parts2.push([false, o]);
+        else if (base) parts2.push([side, base]);
+        if (!parts2.length) continue;
+        const date = toDate(get(r, 'date'), now);
+        if (!date) { if (!/합\s*계|소\s*계|총\s*계|누계/.test(r.join(''))) res.bad++; continue; }
+        for (const [income, amt] of parts2) {
+          if (income == null) { lost++; continue; }
+          const shop = str(r, 'shop').slice(0, 80), memo = str(r, 'memo').slice(0, 200), flags = [], doc = { date, amt, shop, memo }, ct = str(r, 'cat');
+          const okVat = vat != null && Math.abs(vat) <= Math.abs(amt) / 10 + 1, noVat = okVat && vat === 0 && (trust || String(get(r, 'vat')).trim() !== '');
+          const key = [income ? 'i' : 'e', date, shopKey(shop), amt].join('|'), id = 'f' + hash(key + '|' + (seen[key] = (seen[key] || 0) + 1));
+          if (income) {
+            const k = pick(INCS, KIA, ct) || pick(INCS, KIA, str(r, 'ev')); doc.kind = k || (noVat ? 'exempt' : 'etc'); if (!k) flags.push('수입 종류를 확인해 주세요');
+            if (noVat && ['inv', 'card', 'etc'].includes(doc.kind)) flags.push('부가세가 0원으로 적혀 있음');
+            if (okVat && (vat || noVat) && ['inv', 'card', 'etc'].includes(doc.kind)) doc.vatAmt = vat;
+          } else {
+            let cat = pick(CATS, ALIAS, ct), sure = !!cat; if (!cat) [cat, sure] = guessCat(shop, memo, known);
+            const ev = pick(EVS, EVA, str(r, 'ev')), cl = str(r, 'claim');
+            doc.cat = cat; doc.book = 'corp'; doc.ev = ev || 'none'; doc.taxed = !noVat; doc.claim = !/^(x|×|n|no|아니오|아니요|안\s*받음|안함|미공제|불공제)/i.test(cl);
+            if (okVat && vat) doc.vatAmt = vat;
+            if (cat === 'todo') flags.push('항목을 골라 주세요'); else if (cat === 'self' && !ct) flags.push('개인적으로 쓴 돈인지 확인'); else if (!sure) flags.push('항목이 맞는지 확인');
+            if (!ev && !['pay', 'free', 'tax', 'fin'].includes(cat)) { flags.push('증빙이 비어 있음'); }
+          }
+          if (date > now) flags.push('미래 날짜');
+          const have = income ? haveIn : haveEx, dup = have[id] ? 2 : near[income ? 1 : 0].has(date + '|' + amt) ? 1 : 0;
+          if (dup) flags.unshift(dup === 2 ? '이미 저장됨' : '같은 날 같은 금액이 이미 있음');
+          res.rows.push({ id, income, doc, flags, dup, on: !dup, noEv: flags.includes('증빙이 비어 있음') });
+        }
+      }
+      if (lost) res.lost.push([nm, lost]);
+    });
+    res.rows.sort((a, b) => b.income - a.income || (a.doc.date < b.doc.date ? 1 : a.doc.date > b.doc.date ? -1 : 0));
+    return res;
+  }
+
+  const api = { readMine,  vatWhy, INCS, incVat, vatId, vatPeriod, vatReport, corpTax, guessCat, toNum, toDate, readSheets, ymd, eom, add, dow, diff, shift, events, judge, entLimit, car, fiscal, ics, CATS, EVS, DEF };
   if (typeof module !== 'undefined') module.exports = api; else root.TAX = api;
 })(typeof self !== 'undefined' ? self : this);

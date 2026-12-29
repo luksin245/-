@@ -124,3 +124,24 @@ test('홈택스 세금계산서 읽기', () => {
   const r = T.readSheets([s], 'sinv', '2027-02-10', {}); A.deepEqual(r.rows.map(x => [x.doc.date, x.doc.shop, x.doc.kind, T.incVat(x.doc)]), [['2027-01-31', '고객사', 'inv', 100000], ['2027-01-31', '해외', 'zero', 0]]);
   const p = T.readSheets([s], 'inv', '2027-02-10', {}); A.equal(p.rows[0].doc.shop, '우리회사'); A.equal(T.judge(p.rows[0].doc, {}).vat, 0); // 항목 미정이면 아직 공제하지 않는다
 });
+test('직접 정리한 엑셀: 수입·비용 시트', () => {
+  const inn = [['날짜', '거래처', '금액', '종류', '부가세', '메모'], [46390, '고객사', 1100000, '세금계산서 매출', '', ''], ['2027-01-04', '해외', 500000, '영세율 매출 (수출 등)', 0, ''], ['2027-01-05', '은행', 3000, '매출이 아닌 수입 (이자·보조금 등)', '', '']];
+  const out = [['날짜', '거래처', '금액', '항목', '증빙', '부가세 공제', '부가세', '메모'], ['2027-01-03', '건물주', 550000, '임차료·관리비', '세금계산서', '', '', '1월'], ['2027-01-04', '문구점', 11000, '사무용품·소모품', '법인카드 / 사업용카드', 'X', '', ''], ['2027-01-05', '김밥천국', 9000, '', '', '', '', ''], ['2027-01-06', '김대리', 3000000, '급여·상여', '', '', '', ''], ['', '합계', 3570000, '', '', '', '', '']];
+  const r = T.readMine([[['쓰는 법'], ['날짜 금액']], inn, out], ['안내', '수입', '비용'], '2027-01-31', {}, {}), by = n => r.rows.find(x => x.doc.shop === n);
+  A.deepEqual([r.rows.length, r.bad, r.rows.filter(x => x.income).length], [7, 0, 3]);
+  A.deepEqual(['고객사', '해외', '은행'].map(n => [by(n).doc.kind, T.incVat(by(n).doc)]), [['inv', 100000], ['zero', 0], ['out', 0]]);
+  A.deepEqual([by('건물주').doc.cat, by('건물주').doc.ev, T.judge(by('건물주').doc, {}).vat], ['rent', 'inv', 50000]);
+  A.equal(by('문구점').doc.claim, false); A.equal(by('김밥천국').doc.cat, 'meal'); A.equal(by('김밥천국').noEv, true); A.equal(by('김대리').noEv, false);
+  const sv = i => Object.fromEntries(r.rows.filter(x => x.income === i).map(x => [x.id, x.doc]));
+  A.ok(T.readMine([inn, out], ['수입', '비용'], '2027-01-31', sv(false), sv(true)).rows.every(x => !x.on));
+});
+test('직접 정리한 엑셀: 쓰던 가계부 모양', () => {
+  let r = T.readMine([[['일자', '적요', '수입', '지출', '비고'], ['2027.1.3', '용역비', '1,100,000', '', ''], ['2027.1.4', '택시', '', '12,000', '']]], ['Sheet1'], '2027-01-31', {}, {});
+  A.deepEqual(r.rows.map(x => [x.income, x.doc.amt, x.doc.kind || x.doc.cat]), [[true, 1100000, 'etc'], [false, 12000, 'trip']]);
+  r = T.readMine([[['날짜', '구분', '내용', '금액', '계정과목', '결제수단'], ['2027-01-03', '매출', 'A', 110000, '', '카드'], ['2027-01-04', '비용', 'B', 22000, '접대비', '개인카드'], ['2027-01-05', '', 'C', 5, '', '']]], ['장부'], '2027-01-31', {}, {});
+  A.deepEqual(r.rows.map(x => [x.income, x.doc.kind || x.doc.cat, x.doc.ev]), [[true, 'card', undefined], [false, 'ent', 'pcard']]); A.deepEqual(r.lost, [['장부', 1]]);
+});
+test('모든 항목·증빙·종류 이름이 자기 자신으로 읽힌다', () => {
+  const g = (h, v, n) => T.readMine([[['날짜', '거래처', '금액', h], ['2027-01-03', 'z', 1000, v]]], [n], '2027-01-31', {}, {}).rows[0].doc;
+  for (const [k, t] of T.CATS) A.equal(g('항목', t, '비용').cat, k); for (const [k, t] of T.EVS) A.equal(g('증빙', t, '비용').ev, k); for (const [k, t] of T.INCS) A.equal(g('종류', t, '수입').kind, k);
+});
