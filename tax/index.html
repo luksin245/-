@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>지사 세금 데스크</title>
+<meta name="claude:search" content="법인 지사 대표가 쓰는 세금 신고 일정표이자 비용 장부. 회사 상황을 고르면 법인세·부가세·원천세·종합소득세 마감일을 계산하고, 지출을 넣으면 비용 인정 여부와 부가세 공제, 접대비 한도를 바로 보여준다. 흰 바탕에 노란 마감 카드가 있는 세금 캘린더, 택스 플래너.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f2f4f5);--mut:light-dark(#56616b,#a4afb8);--line:light-dark(#d9dee2,#303940);--soft:light-dark(#f2f4f5,#1a2127);--hi:#ffd84a;--on:#101418;--bad:light-dark(#b3261e,#ff9d94);--warn:light-dark(#875300,#ffc46b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.w{max-width:1120px;margin:auto;padding-inline:max(16px,4vw)}
+h1{font-size:20px;margin:0}h2{font-size:26px;line-height:1.2;margin:40px 0 6px}h3{font-size:17px;margin:0}
+p{margin:0 0 10px;max-width:68ch}.mut{color:var(--mut)}.sm{font-size:14px}a{color:inherit;text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600}
+button:hover{background:var(--soft)}button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid light-dark(#8b969f,#5d6973);border-radius:8px;background:var(--bg)}
+input[type=checkbox]{width:22px;height:22px;accent-color:light-dark(#101418,#ffd84a);margin:0;flex:none}
+:focus-visible{outline:3px solid light-dark(#2563c9,#8fbcff);outline-offset:2px}
+label{display:block;font-weight:600;font-size:14px}label>input:not([type=checkbox]),label>select{margin-top:4px;font-weight:400;font-size:16px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;min-height:44px;font-size:16px;font-weight:400;cursor:pointer}
+header .w{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding-block:14px 0}
+nav{display:flex;margin-left:auto;gap:4px}nav a{padding:10px 12px;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}nav a[aria-current]{border-color:var(--ink)}
+header{border-bottom:1px solid var(--line)}
+#net{font-size:14px;color:var(--mut);padding-block:8px}#net.bad{color:var(--bad);font-weight:600}
+#next{background:var(--hi);color:var(--on);padding-block:clamp(22px,4vw,40px)}
+#next .w{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px clamp(20px,5vw,56px);align-items:center}
+#next b.d{font-size:clamp(64px,13vw,128px);line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#next h2{margin:0;font-size:clamp(22px,4vw,36px)}#next p{margin:4px 0 0}
+#next button{background:#101418;color:#fff;border:0;margin-top:14px}
+#strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#strip button{border:0;border-radius:0;padding:12px 2px;font-weight:600;line-height:1.3}
+#strip span{display:block;font-size:14px;color:var(--mut);font-weight:400}
+#strip i{display:block;height:6px;margin:8px 6px 0;background:var(--line);border-radius:3px;overflow:hidden}#strip i u{display:block;height:100%;background:light-dark(#101418,#ffd84a)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 0}.bar select,.bar input{width:auto}.bar input{flex:1 1 180px}
+.mon{display:grid;grid-template-columns:120px minmax(0,1fr);border-top:2px solid var(--ink);margin-top:28px;scroll-margin-top:12px}
+.mon>h3{font-size:24px;padding-top:12px}
+.ev{border-bottom:1px solid var(--line)}
+.ev .r{display:grid;grid-template-columns:44px 72px minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:6px 0}
+.ev .r label{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.ev time{font-weight:700;font-variant-numeric:tabular-nums}.ev time small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.ev .o{border:0;background:none;text-align:left;padding:6px 0;font-weight:600;line-height:1.35}.ev .o small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.ev .d{font-weight:700;font-size:14px;white-space:nowrap}.ev.done .o{text-decoration:line-through;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:6px}
+.late,.lbad{color:var(--bad)}.lwarn{color:var(--warn)}
+.det{padding:4px 0 18px 54px}.det .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;max-width:560px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(24px,5vw,56px);align-items:start}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.f .full{grid-column:1/-1}
+#verdict{background:var(--soft);padding:20px;border-radius:8px}#verdict strong{display:block;font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}#verdict ul{padding-left:20px;margin:10px 0 0}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:2px solid var(--ink);margin-top:20px}
+.sum div{padding:14px 12px 14px 0}.sum b{display:block;font-size:clamp(18px,2.6vw,26px);font-variant-numeric:tabular-nums}.sum span{font-size:14px;color:var(--mut)}
+.lim{margin-top:18px}.lim i{display:block;height:14px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0}.lim u{display:block;height:100%;background:var(--hi)}.lim u.over{background:var(--bad)}
+.ex{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ex .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.ex .a{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}.ex .a button{min-height:44px;padding:4px 12px;font-size:14px}.ex .a span{flex:1 1 200px}
+table{width:100%;border-collapse:collapse;margin:14px 0}td,th{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px}
+.res{background:var(--hi);color:var(--on);padding:20px;border-radius:8px;margin:0 0 16px}.res h3{font-size:24px;margin-bottom:6px}.res ul{margin:8px 0 0;padding-left:20px}
+fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18px;padding:0 0 6px}
+details{border-bottom:1px solid var(--line)}summary{padding:12px 0;cursor:pointer;font-weight:600}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:8px;display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:60px;z-index:9}#toast[hidden]{display:none}#toast button{background:transparent;color:inherit;border-color:currentColor}
+footer{margin-top:56px;border-top:1px solid var(--line);padding-block:24px 48px;font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}
+@media(max-width:760px){nav{margin:0 -8px;width:calc(100% + 16px);justify-content:space-between}nav a{padding:10px 8px}.cols{grid-template-columns:minmax(0,1fr)}.mon{grid-template-columns:minmax(0,1fr)}.mon>h3{padding-bottom:4px}#strip{grid-template-columns:repeat(6,minmax(0,1fr))}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}#verdict{margin-top:16px}}
+@media(max-width:480px){#next .w{grid-template-columns:minmax(0,1fr)}.ev .r{grid-template-columns:44px 58px minmax(0,1fr) auto;gap:0 6px}.det{padding-left:8px}.f,.det .g{grid-template-columns:minmax(0,1fr)}.ex{grid-template-columns:minmax(0,1fr) auto}.ex time{grid-column:1/-1;font-size:14px}.ex .a{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>지사 세금 데스크</h1><nav aria-label="화면"><a href="#schedule">신고 일정</a><a href="#expenses">비용</a><a href="#income">종소세</a><a href="#setup">내 상황</a></nav></div></header>
+<div class="w" id="net" role="status">저장된 내용을 불러오는 중입니다.</div>
+
+<main>
+<section id="v-schedule">
+  <div id="next"><div class="w"></div></div>
+  <div class="w">
+    <div id="strip" aria-label="월별 남은 일정"></div>
+    <div class="bar"><select id="flt" aria-label="일정 거르기"><option value="">모든 일정</option><option value="key">큰 신고만</option><option value="법인">법인만</option><option value="개인">개인만</option></select><button id="ics" hidden>캘린더 파일 받기</button><a href="#setup" class="sm">내 상황에 맞게 바꾸기</a></div>
+    <div id="list"></div>
+    <details id="hist"><summary>완료한 신고 기록</summary><div></div></details>
+    <h2>기한을 놓쳤다면</h2>
+    <p>바로 기한 후 신고를 하는 편이 가장 쌉니다. 무신고 가산세는 낼 세액의 20%이고, 법인세는 수입금액의 0.07%와 비교해 큰 쪽입니다. 납부가 늦은 날만큼의 가산세는 따로 붙습니다.</p>
+    <table><thead><tr><th>신고를 마친 때</th><th>무신고 가산세 감면</th></tr></thead><tbody><tr><td>1개월 이내</td><td>50%</td></tr><tr><td>1개월 초과 3개월 이내</td><td>30%</td></tr><tr><td>3개월 초과 6개월 이내</td><td>20%</td></tr></tbody></table>
+  </div>
+</section>
+
+<section id="v-expenses" hidden><div class="w">
+  <h2 id="fh">지출 넣기</h2><p class="mut">저장하기 전에 비용 인정 여부를 먼저 보여줍니다.</p>
+  <div class="cols">
+    <form id="form" class="f" autocomplete="off">
+      <label>쓴 날짜<input type="date" id="x-date" required></label>
+      <label>금액 (부가세 포함, 원)<input id="x-amt" inputmode="numeric" required placeholder="예: 55,000"></label>
+      <label class="full">어디에 썼나요<select id="x-cat"></select></label>
+      <label class="full">증빙<select id="x-ev"></select></label>
+      <label class="full">가맹점·거래처<input id="x-shop" maxlength="80"></label>
+      <label class="full">메모 (만난 사람, 목적)<input id="x-memo" maxlength="200"></label>
+      <label class="full">누구의 비용인가요<select id="x-book"><option value="corp">회사 (법인)</option><option value="me">내 개인사업</option></select></label>
+      <label class="ck full"><input type="checkbox" id="x-taxed" checked>영수증에 부가세가 따로 찍혀 있음</label>
+      <div class="full bar" style="margin:0"><button class="go" id="x-save">지출 저장</button><button type="button" id="x-cancel" hidden>수정 취소</button></div>
+    </form>
+    <div id="verdict" aria-live="polite"></div>
+  </div>
+
+  <h2>비용 장부</h2>
+  <div class="bar" style="margin:8px 0 0"><select id="bk" aria-label="장부"><option value="corp">회사 (법인)</option><option value="me">내 개인사업</option></select><select id="fy" aria-label="사업연도"></select><select id="lv" aria-label="판정"><option value="">모든 판정</option><option value="warn">확인 필요</option><option value="bad">불인정</option></select><input id="q" type="search" placeholder="가맹점·메모 검색" aria-label="검색"><button id="csv" hidden>엑셀용 파일 받기</button></div>
+  <div id="sum"></div><div id="exl"></div>
+
+  <h2>업무용 승용차 계산기</h2>
+  <p class="mut">차 한 대를 1년 동안 썼을 때 비용으로 인정되는 금액입니다. 2027년부터 새로 사거나 빌리는 차는 감가상각비 한도가 바뀝니다.</p>
+  <div class="cols"><div class="f">
+    <label>연간 총비용 (감가상각·리스료 포함)<input id="c-total" inputmode="numeric"></label>
+    <label>그중 감가상각비 (리스는 상당액)<input id="c-dep" inputmode="numeric"></label>
+    <label class="ck full"><input type="checkbox" id="c-ins">임직원 전용 자동차보험에 1년 내내 가입</label>
+    <label class="ck full"><input type="checkbox" id="c-after">2027년 1월 1일 이후 취득·임차</label>
+    <label class="ck full"><input type="checkbox" id="c-ev">전기차·수소차</label>
+    <label class="ck full"><input type="checkbox" id="c-log">운행기록부를 썼음</label>
+    <label class="full" id="c-rw">업무용 주행 비율 (%)<input id="c-ratio" inputmode="numeric"></label>
+  </div><div id="carout" class="res" aria-live="polite"></div></div>
+
+  <h2>증빙은 이렇게 챙기세요</h2>
+  <table class="sm"><thead><tr><th>상황</th><th>필요한 것</th></tr></thead><tbody>
+  <tr><td>일반 지출 3만원 초과</td><td>세금계산서, 계산서, 카드 전표, 현금영수증 중 하나. 없으면 2% 가산세</td></tr>
+  <tr><td>접대비 3만원 초과</td><td>반드시 법인 명의 카드 등 적격증빙. 없으면 전액 불인정</td></tr>
+  <tr><td>거래처 경조금</td><td>20만원까지는 청첩장·부고 문자로 가능</td></tr>
+  <tr><td>현금 결제</td><td>개인 소득공제용이 아니라 사업자번호로 지출증빙용 현금영수증</td></tr>
+  <tr><td>보관 기간</td><td>법인세 신고기한이 지난 날부터 5년. 결손금을 오래 이월하면 더 길게</td></tr></tbody></table>
+</div></section>
+
+<section id="v-income" hidden><div class="w">
+  <h2>종합소득세, 나도 내야 하나</h2><p class="mut">1월부터 12월까지 한 해 소득에 해당하는 것을 모두 고르세요. 신고는 다음 해 5월입니다.</p>
+  <div class="cols"><div id="meq"></div><div id="meout"></div></div>
+  <h2>대표가 헷갈리기 쉬운 비용처리</h2>
+  <table><thead><tr><th>지출</th><th>어디서 처리하나</th></tr></thead><tbody>
+  <tr><td>회사 일로 쓴 돈</td><td>법인 비용입니다. 내 카드로 냈다면 회사에 청구해 정산받으세요. 종소세에는 넣지 않습니다.</td></tr>
+  <tr><td>대표 급여에서 쓴 돈</td><td>근로소득에는 필요경비가 없습니다. 근로소득공제와 연말정산 공제만 적용됩니다.</td></tr>
+  <tr><td>개인사업·프리랜서 일로 쓴 돈</td><td>종소세 필요경비입니다. 장부를 써야 실제 쓴 만큼 인정받습니다.</td></tr>
+  <tr><td>회사와 개인사업에 걸친 돈</td><td>사용 비율로 나누고 근거를 남기세요. 양쪽에 두 번 넣으면 안 됩니다.</td></tr></tbody></table>
+  <h2>5월 전에 모을 서류</h2><div id="medoc" class="cols"></div>
+</div></section>
+
+<section id="v-setup" hidden><div class="w"><h2>내 상황</h2><p class="mut">고르는 즉시 저장되고 신고 일정이 다시 계산됩니다. 모르는 항목은 세무대리인이나 본점 회계팀에 물어보세요.</p><div id="cfg" class="cols"></div></div></section>
+</main>
+<footer><div class="w"><p>법령 원문을 2026년 12월 29일에 확인해 만들었습니다. 2027년 시행 개정 내용도 반영했습니다. 2028년 공휴일은 예상치이고, 임시공휴일은 ‘내 상황’에서 직접 넣을 수 있습니다.</p><p>금액 판정은 일반적인 규칙으로 계산한 예상치입니다. 최종 신고 전에는 세무대리인에게 확인하세요. 국세 상담은 국번 없이 126입니다.</p></div></footer>
+<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+
+<script src="logic.js"></script>
+<script>
+{
+const T = TAX, $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const won = n => Math.round(n).toLocaleString('ko-KR') + '원', num = s => +String(s).replace(/[^\d]/g, '') || 0, com = s => num(s) ? num(s).toLocaleString('ko-KR') : '';
+const today = () => { const d = new Date(); return T.ymd(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
+const WD = '일월화수목금토', md = s => `${+s.slice(5, 7)}.${+s.slice(8)}`;
+const S = { cfg: null, me: null, car: null, ev: {}, ex: {}, open: new Set(), edit: null, ready: false, local: false };
+const cfg = () => ({ ...T.DEF, ...S.cfg }), me = () => ({ ...T.DEF_ME, ...S.me });
+let dl = null, root = null, exc = null, undo = null, tt;
+
+/* ── 저장: 본인만 읽을 수 있는 영역. 없으면 이 브라우저에만 ── */
+const queue = {};
+function net(m, bad) { $('net').textContent = m; $('net').className = 'w' + (bad ? ' bad' : ''); }
+function toast(m, fn) { clearTimeout(tt); undo = fn || null; $('toast').hidden = false; $('toast').firstChild.textContent = m; $('toast').lastChild.hidden = !fn; tt = setTimeout(() => $('toast').hidden = true, 7000); }
+$('toast').lastChild.onclick = () => { $('toast').hidden = true; undo?.(); };
+function apply(kind, id, v) {
+  if (kind === 'ex') v ? S.ex[id] = v : delete S.ex[id];
+  else if (id.startsWith('ev-')) v ? S.ev[id.slice(3)] = v : delete S.ev[id.slice(3)];
+  else S[id] = v;
+}
+function put(kind, id, v) {
+  if (!S.ready) { toast('아직 저장소에 연결되지 않아 저장하지 못했습니다.'); draw(); return false; }
+  apply(kind, id, v);
+  if (S.local) { try { localStorage.setItem('taxdesk', JSON.stringify({ cfg: S.cfg, me: S.me, car: S.car, ev: S.ev, ex: S.ex })); } catch { net('이 브라우저가 저장을 막고 있습니다. 새로고침하면 내용이 사라집니다.', 1); } }
+  else {
+    const k = kind + id, ref = (kind === 'ex' ? exc : root).doc(id);
+    queue[k] = (queue[k] || Promise.resolve()).then(() => v ? ref.set(v) : ref.delete()).catch(e => net(e?.code === 'quota_exceeded' ? '저장 공간이 가득 찼습니다. 오래된 지출을 지워 주세요.' : '방금 바꾼 내용을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 1));
+  }
+  setTimeout(draw); return true; // 다음 칸으로 초점이 옮겨간 뒤에 다시 그린다
+}
+async function connect() {
+  const use = n => self.claude?.use ? self.claude.use(n).catch(() => null) : Promise.resolve(null);
+  use('downloads').then(d => { dl = d; $('ics').hidden = $('csv').hidden = !d; });
+  const slow = setTimeout(() => S.ready || net('저장소 연결이 늦어지고 있습니다. 연결되면 자동으로 이어집니다.', 1), 10000);
+  const [db, user] = await Promise.all([use('db'), use('user')]), uid = db && user ? await user.id() : null;
+  if (!uid) {
+    clearTimeout(slow);
+    try { const o = JSON.parse(localStorage.getItem('taxdesk') || '{}'); Object.assign(S, o); } catch { }
+    S.local = S.ready = true; net('지금은 이 브라우저에만 저장됩니다. 다른 기기에서는 보이지 않습니다.'); sync(); draw(); return;
+  }
+  root = db.collection('data/users/' + uid); exc = db.collection('data/users/' + uid + '/lists/exp');
+  const got = {};
+  const on = k => s => {
+    if (k === 'ex') { S.ex = {}; } else { S.ev = {}; S.cfg = S.me = S.car = null; }
+    s.docs.forEach(d => apply(k, d.id, d.data()));
+    if (!s.metadata.fromCache) got[k] = 1;
+    if (got.st && got.ex && !S.ready) { S.ready = true; clearTimeout(slow); net('나만 볼 수 있게 저장됩니다.'); }
+    sync(); draw();
+  };
+  const err = () => { S.ready = false; clearTimeout(slow); net('저장소 연결이 끊겼습니다. 페이지를 다시 열어 주세요.', 1); };
+  root.onSnapshot(on('st'), err); exc.onSnapshot(on('ex'), err);
+}
+
+/* ── 그리기: 글자를 입력하는 동안에는 미룬다 ── */
+let dirty = false;
+const typing = () => { const a = document.activeElement; return a && a.closest('#list') && /^(text|search|)$/.test(a.type || '-') ? a : null; };
+document.addEventListener('focusout', () => setTimeout(() => dirty && !typing() && draw()));
+function html(el, h) { if (el.dataset.h === h) return; el.dataset.h = h; el.innerHTML = h; }
+function draw() {
+  if (typing()) { dirty = true; return; }
+  dirty = false; const f = document.activeElement?.id;
+  schedule(); book(); income(); carout(); verdict();
+  if (f && document.activeElement?.id !== f) $(f)?.focus({ preventScroll: true });
+}
+
+/* ── 일정 ── */
+function evs() {
+  const t = today(), start = S.cfg?.since && S.cfg.since < t ? S.cfg.since : t, back = T.add(t, -90), [y, m] = t.split('-').map(Number);
+  return T.events(start > back ? start : back, T.eom(y, m + 11), cfg(), me());
+}
+const isDone = e => !!S.ev[e.id]?.done;
+function dday(e) { const n = T.diff(today(), e.due); return n === 0 ? '오늘' : n > 0 ? 'D-' + n : `${-n}일 지남`; }
+function schedule() {
+  const all = evs(), t = today(), left = all.filter(e => !isDone(e)), k = $('flt').value;
+  const nx = left.find(e => e.key) || left[0], soon = left[0];
+  html($('next').firstElementChild, nx ? `<b class="d">${esc(dday(nx))}</b><div><h2>${esc(nx.t)}</h2><p>${esc(nx.sub)} · ${+nx.due.slice(0, 4)}년 ${+nx.due.slice(5, 7)}월 ${+nx.due.slice(8)}일(${WD[T.dow(nx.due)]})까지${nx.due !== nx.nominal ? ' · 휴일이라 밀린 날짜' : ''}</p>${soon && soon.id !== nx.id ? `<p>그보다 먼저: ${esc(soon.t)}, ${md(soon.due)} (${dday(soon)})</p>` : ''}<button data-go="${nx.id}">준비할 것 보기</button></div>` : '<b class="d">끝</b><div><h2>앞으로 1년 안에 남은 신고가 없습니다</h2></div>');
+  const [y, m] = t.split('-').map(Number), mon = [...Array(12)].map((_, i) => T.ymd(y, m + i, 1).slice(0, 7));
+  html($('strip'), mon.map(x => { const a = all.filter(e => e.due.startsWith(x)), d = a.filter(isDone).length; return `<button data-mon="${x}" aria-label="${+x.slice(5)}월, 남은 일정 ${a.length - d}건">${+x.slice(5)}월<span>${a.length - d}건</span><i><u style="width:${a.length ? d / a.length * 100 : 0}%"></u></i></button>`; }).join(''));
+  const show = all.filter(e => !k || (k === 'key' ? e.key : e.who === k)), g = {};
+  show.forEach(e => (g[e.due.slice(0, 7)] ||= []).push(e));
+  html($('list'), Object.entries(g).map(([x, a]) => `<div class="mon" id="m-${x}"><h3>${x.slice(0, 4) != y ? `<span class="sm mut" style="display:block">${x.slice(0, 4)}년</span>` : ''}${+x.slice(5)}월</h3><div>${a.map(row).join('')}</div></div>`).join('') || '<p style="margin-top:24px">조건에 맞는 일정이 없습니다.</p>');
+  const h = Object.entries(S.ev).filter(([, v]) => v.done).sort((a, b) => (b[1].due || '').localeCompare(a[1].due || ''));
+  html($('hist').lastElementChild, h.length ? `<table><thead><tr><th>신고</th><th>완료일</th><th>낸 금액</th></tr></thead><tbody>${h.map(([, v]) => `<tr><td>${esc(v.t)}<br><span class="sm mut">${esc(v.sub)}${v.memo ? ' · ' + esc(v.memo) : ''}</span></td><td>${esc(v.on)}</td><td>${v.amt ? won(+v.amt) : '-'}</td></tr>`).join('')}</tbody></table>` : '<p>아직 완료한 신고가 없습니다. 신고를 마치면 왼쪽 네모를 체크하세요.</p>');
+}
+function row(e) {
+  const s = S.ev[e.id] || {}, o = S.open.has(e.id), late = !s.done && e.due < today(), c = s.checks || [], dis = S.ready ? '' : ' disabled';
+  return `<div class="ev${s.done ? ' done' : ''}" id="e-${e.id}"><div class="r"><label><input type="checkbox" id="d-${e.id}" data-done="${e.id}"${s.done ? ' checked' : ''}${dis} aria-label="${esc(e.t)} 완료"></label><time datetime="${e.due}">${md(e.due)}<small>${WD[T.dow(e.due)]}요일</small></time><button class="o" id="o-${e.id}" data-open="${e.id}" aria-expanded="${o}">${e.who === '개인' ? '<span class="tag">개인</span>' : ''}${esc(e.t)}<small>${e.opt ? '해당할 때만 · ' : ''}${esc(e.sub)}</small></button><span class="d${late ? ' late' : ''}">${s.done ? '완료' : dday(e)}</span></div>${o ? `<div class="det"><p>${esc(e.note)}</p>${e.guess ? '<p class="sm mut">2028년 공휴일은 예상치라 날짜가 바뀔 수 있습니다.</p>' : ''}${e.checks.map((x, i) => `<label class="ck"><input type="checkbox" id="k-${e.id}-${i}" data-ck="${e.id}" data-x="${esc(x)}"${c.includes(x) ? ' checked' : ''}${dis}>${esc(x)}</label>`).join('')}<div class="g"><label>낸 세액 (원)<input type="text" id="a-${e.id}" data-amt="${e.id}" inputmode="numeric" value="${com(s.amt || '')}"${dis}></label><label>메모·접수번호<input type="text" id="n-${e.id}" data-memo="${e.id}" maxlength="200" value="${esc(s.memo)}"${dis}></label></div><p class="sm" style="margin-top:12px">${esc(e.site)}${e.due !== e.nominal ? ` · 법정기한 ${md(e.nominal)}이 휴일이라 ${md(e.due)}까지` : ''} · <a href="${encodeURI(decodeURI(e.law.u))}" target="_blank" rel="noopener">${esc(e.law.t)}</a> · ${e.site.includes('홈택스') ? '<a href="https://hometax.go.kr" target="_blank" rel="noopener">홈택스 열기</a>' : ''} ${e.site.includes('위택스') ? '<a href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 열기</a>' : ''}</p></div>` : ''}</div>`;
+}
+function setEv(id, ch) { const e = evs().find(x => x.id === id), old = S.ev[id]; if (!e) return; put('st', 'ev-' + id, { ...old, t: e.t, sub: e.sub, due: e.due, ...ch }); return old; }
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (!b) return; const i = b.dataset.open; S.open.has(i) ? S.open.delete(i) : S.open.add(i); draw(); });
+$('list').addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.done) { const on = e.target.checked, old = setEv(d.done, { done: on, on: on ? today() : '' }); if (on && S.ready) toast('완료로 표시했습니다.', () => put('st', 'ev-' + d.done, old ?? null)); }
+  if (d.ck) { const c = new Set(S.ev[d.ck]?.checks); e.target.checked ? c.add(d.x) : c.delete(d.x); setEv(d.ck, { checks: [...c] }); }
+  if (d.amt) { e.target.value = com(e.target.value); setEv(d.amt, { amt: num(e.target.value) }); }
+  if (d.memo) setEv(d.memo, { memo: e.target.value.trim() });
+});
+$('strip').onclick = e => { const b = e.target.closest('button'); if (b) $('m-' + b.dataset.mon)?.scrollIntoView(); };
+$('next').onclick = e => { const i = e.target.dataset.go; if (!i) return; S.open.add(i); $('flt').value = ''; draw(); $('e-' + i)?.scrollIntoView({ block: 'center' }); $('o-' + i)?.focus({ preventScroll: true }); };
+$('flt').onchange = draw;
+async function save(filename, data, ok) { try { await dl.save({ filename, data }); toast(ok); } catch (e) { if (e?.code !== 'declined') toast('파일을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); } }
+$('ics').onclick = () => save('세금신고일정.ics', T.ics(evs().filter(e => !isDone(e) && e.due >= today()), new Date().toISOString().replace(/[-:]|\.\d+/g, '')), '휴대폰이나 PC 캘린더에서 파일을 열면 7일 전과 하루 전에 알려줍니다.');
+
+/* ── 비용 ── */
+const opt = a => a.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join(''), name = (a, k) => a.find(x => x[0] === k)?.[1] || k;
+$('x-cat').innerHTML = opt(T.CATS); $('x-ev').innerHTML = opt(T.EVS); $('x-ev').value = 'corp'; $('x-date').value = today();
+const form = () => ({ date: $('x-date').value, amt: num($('x-amt').value), cat: $('x-cat').value, ev: $('x-ev').value, shop: $('x-shop').value.trim(), memo: $('x-memo').value.trim(), book: $('x-book').value, taxed: $('x-taxed').checked });
+function verdict() {
+  const e = form();
+  if (!e.amt) return html($('verdict'), '<h3>판정</h3><p class="mut" style="margin-top:6px">금액을 넣으면 비용으로 인정되는지, 부가세를 공제받는지 바로 나옵니다.</p>');
+  const r = T.judge(e, cfg());
+  html($('verdict'), `<h3 class="l${r.level}">${{ ok: '비용 처리 가능', warn: '확인할 것이 있음', bad: '비용으로 인정되지 않음' }[r.level]}</h3><strong>${won(r.deduct)}</strong><span class="sm mut">비용 인정 예상액</span>${r.vat ? `<p style="margin-top:10px">부가세 공제 예상 <b>${won(r.vat)}</b></p>` : ''}${r.pen ? `<p class="lwarn">증빙 가산세 예상 <b>${won(r.pen)}</b></p>` : ''}<ul>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`);
+}
+$('x-amt').onblur = () => $('x-amt').value = com($('x-amt').value);
+$('form').addEventListener('input', verdict);
+function reset() { S.edit = null; for (const i of ['amt', 'shop', 'memo']) $('x-' + i).value = ''; $('x-taxed').checked = true; $('fh').textContent = '지출 넣기'; $('x-save').textContent = '지출 저장'; $('x-cancel').hidden = true; verdict(); }
+$('x-cancel').onclick = reset;
+$('form').onsubmit = e => {
+  e.preventDefault(); const v = form(); if (!v.amt) { $('x-amt').focus(); return toast('금액을 넣어 주세요.'); }
+  const id = S.edit || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), was = S.edit;
+  if (put('ex', id, v)) { $('bk').value = v.book; reset(); fyKey = T.fiscal(v.date, cfg().fye, v.book)[1]; draw(); toast(`${was ? '고쳤습니다.' : '저장했습니다.'} 비용 인정 예상 ${won(T.judge(v, cfg()).deduct)}`); $('x-amt').focus({ preventScroll: true }); }
+};
+let fyKey = null;
+function rows() {
+  const c = cfg(), b = $('bk').value;
+  return Object.entries(S.ex).filter(([, v]) => v && (v.book || 'corp') === b).map(([id, v]) => ({ id, ...v, r: T.judge(v, c), fy: T.fiscal(v.date, c.fye, b)[1] })).sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : x.id < y.id ? 1 : -1);
+}
+function book() {
+  const c = cfg(), b = $('bk').value, all = rows(), cur = T.fiscal(today(), c.fye, b)[1], ys = [...new Set([cur, ...all.map(e => e.fy)])].sort().reverse();
+  if (!ys.includes(fyKey)) fyKey = cur;
+  html($('fy'), ys.map(y => `<option value="${y}">${+y.slice(0, 4)}년 ${+y.slice(5, 7)}월 결산</option>`).join('')); $('fy').value = fyKey;
+  const a = all.filter(e => e.fy === fyKey), sum = f => a.reduce((s, e) => s + f(e), 0), en = a.filter(e => e.cat === 'ent' || e.cat === 'gift').reduce((s, e) => s + e.r.deduct, 0);
+  const lim = T.entLimit(b === 'me' ? 0 : +c.revenue || 0, b === 'me' ? true : c.sme, b === 'corp' && c.rental), over = Math.max(0, en - lim);
+  html($('sum'), `<div class="sum"><div><span>쓴 돈</span><b>${won(sum(e => e.amt))}</b></div><div><span>비용 인정 예상</span><b>${won(sum(e => e.r.deduct) - over)}</b></div><div><span>부가세 공제 예상</span><b>${won(sum(e => e.r.vat))}</b></div><div><span>증빙 가산세 예상</span><b>${won(sum(e => e.r.pen))}</b></div></div>
+  <div class="lim"><b>접대비 한도 ${won(lim)} 중 ${won(en)} 사용</b><i><u class="${over ? 'over' : ''}" style="width:${Math.min(100, en / lim * 100)}%"></u></i><p class="sm mut">${over ? `<span class="lbad">한도를 ${won(over)} 넘었습니다. 넘은 금액은 비용에서 뺐습니다.</span> ` : ''}${b === 'me' ? '중소기업 기본한도 3,600만원만 반영했습니다. 1년 내내 사업한 경우이고, 수입금액에 따라 더 늘어납니다.' : `12개월 사업연도 기준입니다. ${c.revenue ? '' : '매출을 ‘내 상황’에 넣으면 한도가 늘어납니다. '}${c.type === 'branch' ? '한도는 본점과 모든 지점을 합쳐서 하나입니다. 본점 사용액도 확인하세요.' : ''}`}</p></div>`);
+  const q = $('q').value.trim().toLowerCase(), l = $('lv').value, s = a.filter(e => (!l || e.r.level === l) && (!q || [e.shop, e.memo, name(T.CATS, e.cat)].join(' ').toLowerCase().includes(q)));
+  html($('exl'), s.slice(0, 300).map(e => `<div class="ex"><time>${esc(e.date)}</time><div><b>${esc(e.shop || name(T.CATS, e.cat))}</b><br><span class="sm mut">${esc(name(T.CATS, e.cat))} · ${esc(name(T.EVS, e.ev))}${e.memo ? ' · ' + esc(e.memo) : ''}</span></div><div class="n">${won(e.amt)}</div><div class="a"><span class="l${e.r.level}">${e.r.level === 'ok' ? `비용 ${won(e.r.deduct)}${e.r.vat ? `, 부가세 공제 ${won(e.r.vat)}` : ''}` : esc(e.r.notes.at(e.r.level === 'bad' ? 0 : -1))}</span><button data-ed="${esc(e.id)}">수정</button><button data-rm="${esc(e.id)}">삭제</button></div></div>`).join('') + (s.length > 300 ? '<p class="sm mut">최근 300건만 보입니다. 검색으로 좁혀 보세요.</p>' : '') || `<p style="margin-top:20px">${a.length ? '조건에 맞는 지출이 없습니다.' : '이 사업연도에 저장된 지출이 없습니다. 위에서 첫 영수증을 넣어 보세요.'}</p>`);
+}
+$('bk').onchange = $('lv').onchange = $('q').oninput = draw; $('fy').onchange = () => { fyKey = $('fy').value; draw(); };
+$('exl').onclick = e => {
+  const { ed, rm } = e.target.dataset;
+  if (rm) { const v = S.ex[rm]; if (put('ex', rm, null)) { if (S.edit === rm) reset(); toast('지출을 삭제했습니다.', () => put('ex', rm, v)); } }
+  if (ed) { const v = S.ex[ed]; S.edit = ed; for (const k of ['date', 'cat', 'ev', 'shop', 'memo', 'book']) $('x-' + k).value = v[k] || (k === 'book' ? 'corp' : ''); $('x-amt').value = com(v.amt); $('x-taxed').checked = v.taxed !== false; $('fh').textContent = '지출 고치기'; $('x-save').textContent = '고친 내용 저장'; $('x-cancel').hidden = false; verdict(); $('fh').scrollIntoView(); $('x-amt').focus({ preventScroll: true }); }
+};
+$('csv').onclick = () => {
+  const a = rows().filter(e => e.fy === fyKey).reverse(); if (!a.length) return toast('내보낼 지출이 없습니다.');
+  const q = s => { s = String(s ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  save(`비용장부_${fyKey}.csv`, '\ufeff' + [['날짜', '가맹점', '항목', '증빙', '금액', '비용 인정 예상', '부가세 공제 예상', '증빙 가산세 예상', '메모', '판정'], ...a.map(e => [e.date, e.shop, name(T.CATS, e.cat), name(T.EVS, e.ev), e.amt, e.r.deduct, e.r.vat, e.r.pen, e.memo, e.r.notes.join(' ')])].map(r => r.map(q).join(',')).join('\r\n'), '세무대리인에게 그대로 보내면 됩니다.');
+};
+
+/* ── 승용차 ── */
+const CK = ['ins', 'after', 'ev', 'log'], carv = () => ({ total: num($('c-total').value), dep: num($('c-dep').value), ratio: num($('c-ratio').value), ...Object.fromEntries(CK.map(k => [k, $('c-' + k).checked])) });
+function carout() {
+  const v = carv(), r = T.car(v, cfg().rental); $('c-rw').hidden = !v.log;
+  html($('carout'), !v.total ? '<h3>연간 총비용을 넣어 주세요</h3>' : `<h3>${won(r.ok)} 인정</h3>${!v.ins ? '<p>전용보험이 없으면 한 푼도 인정되지 않습니다. 가입 기간이 1년의 일부라면 그 일수만큼만 인정됩니다.</p>' : `<p>업무사용비율 ${Math.round(r.ratio * 1000) / 10}%${v.log ? '' : ', 운행기록부 없음 기준'}</p><ul><li>업무 외 사용으로 보는 금액 ${won(r.out)}</li><li>감가상각비 한도 연 ${won(r.cap)}, 넘어서 다음 해로 넘어가는 금액 ${won(r.over)}</li></ul>`}<p class="sm" style="margin-top:10px">전용번호판을 달아야 하는 고가 법인차는 달지 않으면 0원입니다.</p>`);
+}
+for (const k of ['total', 'dep', 'ratio', ...CK]) { $('c-' + k).addEventListener('input', carout); $('c-' + k).addEventListener('change', () => { if (k === 'total' || k === 'dep') $('c-' + k).value = com($('c-' + k).value); put('st', 'car', carv()); }); }
+
+/* ── 종소세 ── */
+const MEQ = [['salary', '회사에서 급여를 받고 연말정산했다'], ['twoJobs', '두 곳 이상에서 급여를 받았고 합산 정산하지 않았다'], ['abroad', '해외 본사에서 직접 급여·주식보상을 받았다'], ['biz', '개인사업이나 프리랜서 수입이 있다'], ['rent', '월세 등 임대 수입이 있다'], ['fin', '이자·배당이 합쳐서 2천만원을 넘는다'], ['etc', '강연료 등 기타소득금액이 300만원을 넘는다'], ['pension', '사적연금을 1,500만원 넘게 받았다'], ['faithful', '성실신고확인대상 사업자라고 안내받았다']];
+const DOC = [['근로소득 원천징수영수증', 1], ['인적공제·보험·의료·교육·기부금 자료', 1], ['해외 급여명세서와 주식보상 내역', 'abroad'], ['해외에서 낸 세금 증명 (외국납부세액공제)', 'abroad'], ['사업소득 지급명세서와 매출 내역', 'biz'], ['사업용 카드·세금계산서·장부', 'biz'], ['임대차계약서와 임대수입 내역', 'rent'], ['금융소득 원천징수 내역', 'fin'], ['기타소득 원천징수영수증', 'etc'], ['연금소득 원천징수영수증', 'pension'], ['두 회사의 원천징수영수증', 'twoJobs']];
+$('meq').innerHTML = MEQ.map(([k, t]) => `<label class="ck"><input type="checkbox" id="q-${k}" data-k="${k}">${t}</label>`).join('');
+$('meq').onchange = e => { const k = e.target.dataset.k; if (!put('st', 'me', { ...S.me, [k]: e.target.checked })) e.target.checked = !!me()[k]; };
+function income() {
+  const p = me(), r = T.needIncome(p), t = today(), y = +t.slice(0, 4), e = T.events(t, T.ymd(y + 1, +t.slice(5, 7), 28), cfg(), p).find(x => x.id.startsWith('pit-'));
+  const mine = Object.values(S.ex).filter(v => v?.book === 'me' && e && v.date.startsWith(e.id.slice(4))), exp = mine.reduce((s, v) => s + T.judge(v, cfg()).deduct, 0);
+  html($('meout'), `<div class="res"><h3>${r.need ? '5월에 신고해야 합니다' : p.salary ? '연말정산으로 끝납니다' : '해당하는 소득을 골라 주세요'}</h3>${r.need ? `<p>${e ? `${esc(e.sub)}분을 ${+e.due.slice(0, 4)}년 ${+e.due.slice(5, 7)}월 ${+e.due.slice(8)}일까지 신고합니다. ` : ''}신고 일정에도 넣었습니다.</p><ul>${r.why.map(w => `<li>${w}</li>`).join('')}</ul>` : p.salary ? '<p>급여가 한 곳뿐이고 다른 소득이 없으면 종합소득세를 따로 신고하지 않아도 됩니다.</p>' : ''}</div>${p.biz ? `<p>개인사업 비용으로 저장한 ${e ? e.id.slice(4) + '년 ' : ''}지출은 ${mine.length}건, 필요경비 인정 예상액은 <b>${won(exp)}</b>입니다. 접대비 한도는 적용하기 전 금액입니다. <a href="#expenses">비용 넣기</a></p>` : ''}${r.need ? '<p class="sm mut">개인지방소득세는 위택스에서 따로 신고해야 끝납니다.</p>' : ''}`);
+  const ys = e ? e.id.slice(4) : y - 1, had = S.me?.docs?.[ys] || [];
+  html($('medoc'), DOC.filter(d => d[1] === 1 || p[d[1]]).map(([d], i) => `<label class="ck"><input type="checkbox" id="doc-${i}" data-y="${ys}" data-d="${esc(d)}"${had.includes(d) ? ' checked' : ''}${S.ready ? '' : ' disabled'}>${esc(d)}</label>`).join(''));
+}
+$('medoc').onchange = e => { const { y, d } = e.target.dataset, s = new Set(S.me?.docs?.[y]); e.target.checked ? s.add(d) : s.delete(d); put('st', 'me', { ...S.me, docs: { ...S.me?.docs, [y]: [...s] } }); };
+
+/* ── 내 상황 ── */
+const CFG = [['회사', [['type', '어떤 지사인가요', [['branch', '국내 법인의 지점·지사'], ['foreign', '외국 법인의 국내 지점'], ['hq', '독립된 법인·자회사 (내가 본점)']]], ['fye', '결산월', [...Array(12)].map((_, i) => [i + 1, `${i + 1}월`])], ['revenue', '법인 전체 연 매출 (원)', 'num'], ['sme', '중소기업이다'], ['faithful', '성실신고확인서를 내는 법인이다'], ['rental', '지배주주 지분 50% 초과이고, 임대·이자·배당 수입 위주이며, 직원이 5명 미만이다']]], ['부가세', [['vat', '부가세 과세사업을 한다'], ['vatMode', '사업장이 여러 곳일 때 신고 방식', [['each', '사업장마다 신고·납부 (기본)'], ['total', '주사업장 총괄납부'], ['unit', '사업자단위과세']]], ['vatSmall', '직전 6개월 공급가액이 1억5천만원 미만이다'], ['inv', '월합계 세금계산서 발급일도 표시']]], ['지급하는 돈', [['emp', '급여를 받는 직원·임원이 있다 (대표 포함)'], ['free', '프리랜서에게 3.3%를 떼고 준다'], ['daily', '일용직을 쓴다'], ['other', '이자·배당·기타소득을 지급한다'], ['half', '원천세 반기납부 승인을 받았다'], ['payroll', '사업소 월평균 급여총액이 1억8천만원을 넘는다']]], ['달력', [['extra', '새로 지정된 임시공휴일 (예: 2027-10-05, 쉼표로 구분)', 'text']]]];
+$('cfg').innerHTML = CFG.map(([t, q]) => `<fieldset><legend>${t}</legend>${q.map(([k, l, o]) => !o ? `<label class="ck"><input type="checkbox" id="s-${k}" data-k="${k}">${l}</label>` : `<label style="margin:8px 0">${l}${Array.isArray(o) ? `<select id="s-${k}" data-k="${k}">${opt(o)}</select>` : `<input type="text" id="s-${k}" data-k="${k}"${o === 'num' ? ' inputmode="numeric"' : ' maxlength="200"'}>`}</label>`).join('')}</fieldset>`).join('');
+$('cfg').onchange = e => {
+  const el = e.target, k = el.dataset.k; let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (k === 'revenue') { v = num(v); el.value = com(v); } if (k === 'fye') v = +v;
+  if (put('st', 'cfg', { since: today(), ...S.cfg, [k]: v })) toast('저장했습니다. 신고 일정을 다시 계산했습니다.'); else sync();
+};
+function sync() {
+  const set = (el, v) => { if (!el || el === document.activeElement && el.type !== 'checkbox') return; el.type === 'checkbox' ? el.checked = !!v : el.value = v ?? ''; };
+  const c = cfg(), p = me();
+  CFG.forEach(([, q]) => q.forEach(([k]) => set($('s-' + k), k === 'revenue' ? com(c[k]) : c[k])));
+  MEQ.forEach(([k]) => set($('q-' + k), p[k]));
+  if (S.car) { for (const k of ['total', 'dep', 'ratio']) set($('c-' + k), com(S.car[k])); CK.forEach(k => set($('c-' + k), S.car[k])); }
+}
+
+/* ── 시작 ── */
+const V = ['schedule', 'expenses', 'income', 'setup'];
+function route(e) { const h = V.includes(location.hash.slice(1)) ? location.hash.slice(1) : V[0]; V.forEach(v => { $('v-' + v).hidden = v !== h; document.querySelector(`nav [href="#${v}"]`).toggleAttribute('aria-current', v === h); }); if (e) scrollTo(0, 0); }
+addEventListener('hashchange', route);
+const start = d => {
+  if (d?.form) { const v = d.form; for (const k of ['date', 'cat', 'ev', 'shop', 'memo', 'book']) $('x-' + k).value = v[k]; $('x-amt').value = com(v.amt); $('x-taxed').checked = v.taxed; }
+  if (d?.edit) { S.edit = d.edit; $('fh').textContent = '지출 고치기'; $('x-save').textContent = '고친 내용 저장'; $('x-cancel').hidden = false; }
+  (d?.open || []).forEach(i => S.open.add(i)); route(); sync(); draw(); connect();
+};
+self.claude?.hot?.snapshot?.(() => ({ form: form(), edit: S.edit, open: [...S.open] }));
+self.claude?.hot?.ready ? self.claude.hot.ready(start) : start(self.claude?.hot?.data);
+let day = today(); setInterval(() => { if (today() !== day) { day = today(); draw(); } }, 60000);
+}
+</script>
+</body>
+</html>
