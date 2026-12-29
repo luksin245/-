@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>프리랜서 종소세 장부</title>
+<meta name="claude:search" content="3.3% 원천징수 프리랜서를 위한 종합소득세 장부 겸 계산기. 수입과 비용을 직접 입력하면 장부 신고와 경비율 신고의 세금을 비교해 예상 환급액이나 납부액을 보여 준다. 간편장부 CSV 내보내기와 홈택스 신고 준비표가 있고 기록은 사용 중인 브라우저에 저장된다. 흰 바탕에 파란색을 쓴 탭 구성의 가계부형 도구.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eeeef4);--sub:light-dark(#595b66,#a9abba);--line:light-dark(#d5d6dc,#33354a);--soft:light-dark(#f1f1f4,#191b2a);--blue:#1d2bd8;--link:light-dark(#1d2bd8,#9fa8ff);--bar:light-dark(#b9bbc6,#4b4e68);--warn:light-dark(#a3220f,#ff9d8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.w{max-width:1120px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--blue);color:#fff;padding-block:24px 32px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:18px;font-weight:600;margin:0}
+header select{width:auto;background:transparent;color:#fff;border-color:#ffffff90}header option{color:#14110f;background:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px 48px;margin-top:28px;align-items:end}
+.hero p{margin:0}.big{font-size:clamp(38px,7vw,64px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.m{padding-block:10px;border-top:1px solid #ffffff50}.m div{display:flex;justify-content:space-between;gap:12px}.m i{display:block;height:8px;background:#fff;margin-top:6px;opacity:.45}.m.best i{opacity:1}.m.best{font-weight:700}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+nav .w{display:flex;gap:22px}nav button{all:unset;cursor:pointer;padding:12px 0;min-height:44px;box-sizing:border-box;color:var(--sub);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--link)}
+:focus-visible{outline:3px solid var(--link)!important;outline-offset:2px}header :focus-visible{outline-color:#fff!important}
+section{padding-block:28px 64px}h2{font-size:24px;line-height:1.25;margin:0 0 14px}h3{font-size:18px;margin:32px 0 8px}
+label{display:block;font-size:14px;color:var(--sub)}label small,.hint{font-size:14px;color:var(--sub)}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);margin-top:4px}
+input[type=checkbox]{width:22px;min-height:22px;margin:0;flex:none;accent-color:var(--blue)}.chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.form{background:var(--soft);padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}.form .wide{grid-column:span 2}.form .all{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;align-items:end}
+.seg{display:flex;margin-bottom:0}.seg button{font:inherit;flex:none;min-height:44px;padding:8px 20px;border:0;background:transparent;color:var(--sub);cursor:pointer}.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:700}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:14px;color:var(--sub);font-weight:500}.n{text-align:right;white-space:nowrap}td.d{white-space:nowrap}tr.sum td{font-weight:700;border-bottom:2px solid var(--ink)}
+.x{all:unset;cursor:pointer;color:var(--link);padding:6px;text-decoration:underline;min-height:32px}
+.bad{color:var(--warn);font-size:14px;display:block}.tools{margin:22px 0 6px;justify-content:space-between}.tools input{width:220px;margin:0}
+.note{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:14px 0;margin:0 0 24px}.note p{margin:0 0 8px}
+.cat{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}.cat i{height:14px;background:var(--link);display:block}
+ol,ul{padding-left:1.3em}li{margin-bottom:8px;max-width:70ch}a{color:var(--link)}.empty{padding:28px 0;color:var(--sub)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:4px;display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw;z-index:9}#toast button{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;padding:6px}
+[hidden]{display:none!important}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}.form,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.led thead{display:none}.led tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--line);padding:8px 0}.led td{border:0;padding:2px 0}.led td.d{grid-column:1}.led td.n{grid-column:2;grid-row:1}.led td.t{grid-column:1}.led td.a{grid-column:2;grid-row:2}.cat{grid-template-columns:7em minmax(0,1fr) auto}.tools input{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <div class="top"><h1>프리랜서 종소세 장부</h1><select id="year" aria-label="귀속 연도"><option value="2026">2026년에 번 돈</option><option value="2027">2027년에 번 돈</option></select></div>
+ <div class="hero"><div><p id="hl"></p><p class="big" id="hv"></p><p id="hs"></p></div><div id="cmp"></div></div>
+</div></header>
+<nav><div class="w" role="tablist"><button role="tab" data-t="ledger">장부</button><button role="tab" data-t="tax">세금 계산</button><button role="tab" data-t="file">신고 준비</button></div></nav>
+<main class="w">
+<section id="s-ledger">
+ <div class="note" id="demo" hidden><p>지금 보이는 숫자는 예시입니다. 실제 기록이 아닙니다.</p><button class="btn" id="undemo">예시 지우고 시작하기</button></div>
+ <div class="seg"><button id="k-exp" data-k="exp">비용 쓰기</button><button id="k-inc" data-k="inc">수입 쓰기</button></div>
+ <form class="form" id="fe" autocomplete="off">
+  <label>날짜<input type="date" id="e-date" required></label>
+  <label class="wide">무엇에 썼나요<input id="e-what" maxlength="80" placeholder="예: 어도비 구독, KTX, 노트북" required></label>
+  <label>금액 (원)<input id="e-amt" class="won" inputmode="numeric" required></label>
+  <label class="wide">비용 종류<select id="e-cat"></select></label>
+  <label>증빙<select id="e-ev"></select></label>
+  <label>업무에 쓴 비율 (%)<input id="e-pct" type="number" min="1" max="100" value="100" required></label>
+  <p class="all hint" id="e-hint" style="margin:0"></p>
+  <div class="all row"><button class="btn p" id="e-ok">비용 저장</button><button type="button" class="btn" id="e-no" hidden>수정 취소</button></div>
+ </form>
+ <form class="form" id="fi" autocomplete="off" hidden>
+  <label>입금일<input type="date" id="i-date" required></label>
+  <label class="wide">거래처<input id="i-what" maxlength="80" placeholder="돈을 준 회사 이름" required></label>
+  <label>금액 (원)<input id="i-amt" class="won" inputmode="numeric" required></label>
+  <label class="wide">입력한 금액은<select id="i-mode"><option value="net">통장에 들어온 금액 (3.3% 뗀 뒤)</option><option value="gross">계약 금액 (3.3% 떼기 전)</option><option value="none">3.3%를 떼지 않은 수입</option></select></label>
+  <p class="wide hint" id="i-hint" style="margin:0"></p>
+  <div class="all row"><button class="btn p" id="i-ok">수입 저장</button><button type="button" class="btn" id="i-no" hidden>수정 취소</button></div>
+ </form>
+ <div class="row tools"><h2 id="lt" style="margin:0"></h2><input id="q" type="search" placeholder="내역 검색" aria-label="내역 검색"></div>
+ <div id="list"></div>
+ <h3 id="ct">비용 종류별 인정 금액</h3><div id="cats"></div>
+</section>
+<section id="s-tax" hidden>
+ <h2>내 상황을 입력하면 바로 다시 계산합니다</h2>
+ <div class="grid" id="pf"></div>
+ <h3>계산 과정</h3><div id="steps"></div>
+ <p class="hint" id="warns"></p>
+</section>
+<section id="s-file" hidden>
+ <h2 id="ft"></h2>
+ <p id="fd"></p>
+ <h3>홈택스에 옮겨 적을 숫자</h3><div id="copy"></div>
+ <h3>신고 전에 확인할 것</h3><ul id="check"></ul>
+ <h3>신고 순서</h3>
+ <ol><li><a href="https://www.hometax.go.kr">홈택스</a>에 로그인해 종합소득세 신고 안내문에서 업종코드, 기장의무, 추계 시 적용 경비율을 확인합니다. 위의 “세금 계산” 탭 값과 다르면 안내문에 맞춰 고칩니다.</li><li>‘지급명세서 등 제출내역’에서 사업소득 지급명세서를 열어 수입과 원천징수세액이 이 장부와 맞는지 대조합니다.</li><li>종합소득세 신고 메뉴의 일반신고에서 사업소득을 입력합니다. 장부로 신고하면 간편장부 소득금액계산서와 총수입금액 및 필요경비명세서에 위 숫자를 옮깁니다.</li><li>인적공제, 국민연금, 노란우산, 연금계좌 공제를 넣고 환급 계좌를 적은 뒤 제출합니다.</li><li>이어서 위택스에서 개인지방소득세도 신고합니다. 별도 신고이니 빠뜨리지 마세요.</li><li>증빙은 신고기간이 끝난 날부터 5년간 보관합니다.</li></ol>
+ <h3>파일로 저장</h3>
+ <p class="hint">기록은 이 브라우저에만 저장됩니다. 브라우저 데이터를 지우거나 기기를 바꾸면 사라지니 백업 파일을 자주 저장하세요.</p>
+ <div class="row"><button class="btn p" id="csv">간편장부 CSV 저장</button><button class="btn" id="bak">백업 저장</button><button class="btn" id="res">백업 불러오기</button><input type="file" id="resf" accept=".json,application/json" hidden aria-label="백업 파일"></div>
+ <h3>계산 근거와 한계</h3>
+ <ul><li>세율은 소득세법 제55조, 공제는 제50조·제51조·제51조의3·제59조의2·제59조의3·제59조의4와 조세특례제한법 제86조의3을 2026년 12월에 확인해 넣었습니다.</li><li>경비율 방식과 3,600만원 기준은 소득세법 시행령 제143조, 간편장부 7,500만원 기준은 제208조, 배율 2.8은 시행규칙 제67조를 따랐습니다.</li><li>2026년 귀속 경비율은 보통 이듬해 3월 말에 고시됩니다. 지금 값은 2025년 귀속 수치를 인터넷 자료에서 옮긴 것이고 고시 원문과 대조하지 못했습니다.</li><li>자녀세액공제 나이(2026년 9세 이상, 2017년생 제외)과 증빙불비 가산세 2%는 법령 원문으로 확인하지 못했습니다.</li><li>다른 소득(근로·임대·금융·기타), 기부금, 이월결손금, 중소기업 감면, 무신고·납부지연 가산세는 계산하지 않습니다. 결과는 예상액이며 최종 세액은 홈택스 계산을 따르세요.</li></ul>
+</section>
+</main>
+<div id="toast" role="status" hidden><span></span><button>되돌리기</button></div>
+<script>
+// ── 계산 규칙 ─────────────────────────────────────────────
+// 비용 종류: [id, 이름, 명세서 계정과목, 안내, 기본 업무비율, 옵션]  옵션: M=기준경비율 주요경비, X=적격증빙 의무 예외로 봄
+const CATS=[
+['sw','구독·수수료','지급수수료','소프트웨어 구독, 플랫폼·결제 수수료, 세무사 비용 등.',100,''],
+['pc','PC·휴대전화·비품','소모품비','PC와 주변기기, 휴대전화, 가구, 전기기구, 공구, 그리고 100만원 이하 물품은 산 해에 전액 비용으로 넣을 수 있습니다. 개인용으로도 쓰면 비율을 낮추세요.',100,''],
+['dep','장비 감가상각비','감가상각비','100만원이 넘는 차량이나 큰 장비는 몇 년에 나눠 비용으로 넣는 것이 원칙입니다. 올해분만 입력하세요.',100,'X'],
+['tel','통신비','통신비','휴대전화 요금은 업무에 쓴 만큼만 인정됩니다.',50,''],
+['trip','교통·출장비','여비교통비','업무 이동에 쓴 교통비와 숙박비. 출장지와 목적을 메모해 두세요.',100,''],
+['car','차량 유지비','차량유지비','유류비, 주차비, 보험료 등. 개인 사용분은 빼세요.',50,''],
+['rent','작업실 임차료','임차료','사업용 공간의 월세와 관리비. 집은 업무 공간을 뚜렷이 나누기 어려우면 인정받기 힘듭니다.',100,'M'],
+['labor','인건비 (원천징수한 외주)','급료','사람에게 일을 맡기고 원천징수와 지급명세서 신고를 한 금액.',100,'M'],
+['out','외주 용역비 (사업자)','외주용역비','사업자에게 맡긴 디자인·개발 등의 용역. 세금계산서나 계산서를 받으세요.',100,''],
+['buy','상품·재료 매입','매입비용','팔 물건이나 작업 재료를 산 금액.',100,'M'],
+['meet','거래처 접대비','기업업무추진비','거래처 식사·선물. 3만원을 넘으면 카드·현금영수증·계산서가 있어야 인정됩니다. 혼자 먹은 밥은 해당하지 않습니다.',100,''],
+['gift','거래처 경조사비','기업업무추진비','청첩장이나 부고 문자를 보관하세요. 한 건에 20만원까지 증빙 예외입니다.',100,''],
+['ad','광고·홍보비','광고선전비','온라인 광고, 명함, 포트폴리오 사이트 비용.',100,''],
+['edu','도서·교육비','도서인쇄비·교육훈련비','하는 일과 직접 관련된 책과 강의만 해당합니다.',100,''],
+['ins','건강보험료 (지역가입자)','보험료','지역가입자로 낸 건강·장기요양보험료, 노무제공자로 낸 고용·산재보험료. 국민연금은 여기가 아니라 “세금 계산” 탭에 넣으세요.',100,'X'],
+['int','사업용 대출 이자','지급이자','일에 직접 쓴 대출의 이자만. 원금은 비용이 아닙니다.',100,'X'],
+['tax','세금·협회비','제세공과금','사업 관련 공과금. 소득세, 지방소득세, 벌금, 과태료는 비용이 아닙니다.',100,'X'],
+['etc','기타 사업 비용','기타','위에 없지만 수입을 얻는 데 쓴 비용.',100,''],
+['no','개인 지출 (비용 아님)','제외','기록만 남기고 비용에서 뺍니다. 혼자 먹은 식비, 옷, 생활비, 과태료 등.',100,'']
+];
+const CAT=Object.fromEntries(CATS.map(c=>[c[0],{id:c[0],name:c[1],acc:c[2],hint:c[3],pct:c[4],opt:c[5]}]));
+const EV={card:'신용·체크카드',cash:'현금영수증(지출증빙)',bill:'세금계산서·계산서',wh:'원천징수 신고',slip:'간이영수증·이체내역',none:'증빙 없음'};
+const PROPER=['card','cash','bill','wh'];
+// 업종: 이름, 단순 기본율, 단순 초과율(4천만원 초과분), 기준경비율 — 2025년 귀속, 2차 자료
+const JOBS={'940909':['기타자영업',64.1,49.7,17],'940926':['소프트웨어 프리랜서',64.4,50.2,20.9],etc:['다른 업종 (직접 입력)',0,0,0]};
+const BR=[[14e6,.06,0],[5e7,.15,1.26e6],[8.8e7,.24,5.76e6],[1.5e8,.35,15.44e6],[3e8,.38,19.94e6],[5e8,.4,25.94e6],[1e9,.42,35.94e6],[Infinity,.45,65.94e6]];
+const f10=n=>Math.floor((n+1e-6)/10)*10;
+const taxOf=b=>{if(b<=0)return 0;const r=BR.find(r=>b<=r[0]);return Math.floor(b*r[1]-r[2]+1e-6)};
+const split=(amt,mode)=>{ // 수입 한 건 → 떼기 전 금액, 소득세 3%, 지방소득세 0.3%
+ if(mode==='none')return{gross:amt,nt:0,lt:0};
+ const g=mode==='net'?Math.round(amt/.967):amt,nt=f10(g*.03);return{gross:g,nt,lt:f10(nt*.1)}};
+function judge(e){ // 비용 한 건의 인정 금액과 이유
+ const c=CAT[e.cat]||CAT.etc,v=Math.floor(e.amt*e.pct/100),ok=PROPER.includes(e.ev),r={ok:v,major:0,pen:0,msg:''};
+ if(c.id==='no')return{...r,ok:0,msg:'비용에서 제외'};
+ if(e.ev==='none')return{...r,ok:0,msg:'증빙이 없어 제외'};
+ if(c.id==='meet'&&e.amt>30000&&!ok)return{...r,ok:0,msg:'3만원 초과 접대비는 카드·현금영수증·계산서 필요'};
+ if(c.id==='gift'&&e.amt>200000&&!ok)return{...r,ok:0,msg:'20만원 초과 경조사비는 적격증빙 필요'};
+ if(c.id==='labor'&&e.ev!=='wh')r.msg='원천징수 신고를 했는지 확인하세요';
+ if(e.amt>30000&&!ok&&!c.opt.includes('X')&&c.id!=='gift'&&c.id!=='labor'){r.pen=v;r.msg='3만원 초과인데 적격증빙이 아님'}
+ if(c.id==='pc'&&e.amt>1e6)r.msg='PC·휴대전화·가구·전기기구·공구가 아니면 감가상각 대상인지 확인하세요';
+ if(c.opt.includes('M')&&(c.id==='labor'?e.ev==='wh':ok))r.major=v;
+ return r}
+function calc(p,inc,exp){
+ const s=inc.map(i=>split(i.amt,i.mode)),add=k=>s.reduce((a,x)=>a+x[k],0),R=add('gross'),nt=add('nt'),lt=add('lt');
+ const j=exp.map(judge),E=j.reduce((a,x)=>a+x.ok,0),M=j.reduce((a,x)=>a+x.major,0),pen=j.reduce((a,x)=>a+x.pen,0);
+ const known=p.isNew||p.prior!=='',prior=p.isNew?0:+p.prior||0,dbl=!p.isNew&&prior>=75e6,small=p.isNew||prior<48e6;
+ const simpleOk=known&&!dbl&&R<75e6&&(p.isNew||prior<36e6);
+ const simpleInc=Math.max(0,Math.floor(R-Math.min(R,4e7)*p.simple/100-Math.max(0,R-4e7)*p.over/100));
+ const methods=[{id:'book',name:dbl?'복식부기 장부':'간편장부',income:R-E,cost:E}];
+ if(known&&!dbl&&p.simple>0){
+  if(simpleOk)methods.push({id:'simple',name:'단순경비율',income:simpleInc,cost:R-simpleInc});
+  else if(p.std>0){const a=Math.max(0,Math.floor(R-M-R*p.std/100)),b=Math.floor(simpleInc*2.8),i=Math.min(a,b);methods.push({id:'std',name:'기준경비율',income:i,cost:R-i,cap:b<a})}
+ }
+ for(const m of methods){
+  const I=Math.max(0,m.income),kids=Math.min(p.kids,p.dep);
+  m.person=15e5*(1+(p.spouse?1:0)+p.dep)+1e6*p.old+2e6*p.dis+(p.single&&!p.spouse&&p.dep>0?1e6:p.woman&&I<=3e7&&(p.spouse||p.dep>0)?5e5:0);
+  m.np=p.np;m.nh=Math.min(p.nh,I<=4e7?6e6:I<=6e7?5e6:I<=1e8?4e6:2e6,I);
+  m.base=Math.max(0,I-m.person-m.np-m.nh);m.calc=taxOf(m.base);
+  let left=m.calc;const use=v=>{const u=Math.min(left,Math.floor(v));left-=u;return u};
+  m.kid=use(kids?kids===1?25e4:55e4+(kids-2)*4e5:0);
+  const sv=Math.min(p.sav,6e6);m.pens=use(Math.min(sv+p.irp,9e6)*(I<=45e6?.15:.12));
+  m.stdc=use(7e4);m.efile=use(1e4);
+  m.pen1=m.id!=='book'&&!small?Math.floor(m.calc*.2):0;       // 무기장 가산세
+  m.pen2=m.id==='book'&&!small?Math.floor(pen*.02):0;          // 증빙 불비 가산세
+  m.fin=left+m.pen1+m.pen2;m.loc=f10(m.fin*.1);
+  m.due=f10(Math.abs(m.fin-nt))*(m.fin<nt?-1:1);m.locDue=m.loc-lt;m.total=m.due+m.locDue}
+ const best=methods.reduce((a,b)=>b.total<a.total?b:a);
+ return{R,E,M,nt,lt,methods,best,known,dbl,small,simpleOk,pen}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),won=n=>Math.round(n).toLocaleString('ko-KR'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>Math.max(0,Math.floor(+String(s).replace(/[^\d]/g,'')||0)),KEY='jongso-ledger-v1';
+const P0={prior:'',isNew:false,job:'940909',simple:64.1,over:49.7,std:17,spouse:false,dep:0,old:0,dis:0,kids:0,single:false,woman:false,np:0,nh:0,sav:0,irp:0};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d);
+// 저장된 기록이나 백업을 안전한 모양으로 정리
+function clean(o){
+ const row=(x,f)=>Array.isArray(x)?x.filter(r=>r&&okDate(r.date)&&+r.amt>0).map(r=>({id:String(r.id||uid()).replace(/\W/g,''),date:r.date,what:String(r.what||'').slice(0,80),amt:Math.floor(+r.amt),...f(r)})):[];
+ const pf={};for(const[y,p]of Object.entries(o?.pf||{}))if(/^\d{4}$/.test(y)&&p){pf[y]={};for(const k in P0){const d=P0[k],v=p[k]??d;pf[y][k]=k==='prior'?(v===''?'':num(v)):k==='job'?(JOBS[v]?v:'etc'):typeof d==='boolean'?!!v:Math.max(0,+v||0)}}
+ return{v:1,year:['2026','2027'].includes(String(o?.year))?String(o.year):'2026',demo:!!o?.demo,pf,
+ inc:row(o?.inc,r=>({mode:['net','gross','none'].includes(r.mode)?r.mode:'net'})),
+ exp:row(o?.exp,r=>({cat:CAT[r.cat]?r.cat:'etc',ev:EV[r.ev]?r.ev:'none',pct:Math.min(100,Math.max(1,+r.pct||100))}))}}
+let S,canSave=true;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{S=clean(null)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch{canSave=false;toast('이 브라우저에 저장하지 못했습니다. 백업 파일을 저장하세요.')}};
+const prof=()=>S.pf[S.year]??={...P0},mine=k=>S[k].filter(r=>r.date.slice(0,4)===S.year).sort((a,b)=>b.date.localeCompare(a.date));
+const yr=t=>t.replaceAll('{전년}',S.year-1+'년').replaceAll('{당해}',S.year+'년');
+let kind='exp',edit=null,catTouched=false,timer;
+function toast(t,undo){const e=$('toast');e.hidden=false;e.firstChild.textContent=t;const b=e.lastChild;b.hidden=!undo;b.onclick=()=>{e.hidden=true;undo()};clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,6000)}
+const signed=n=>n<0?`${won(-n)}원 환급`:n>0?`${won(n)}원 납부`:'0원';
+
+$('e-cat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('e-ev').innerHTML=Object.entries(EV).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const WORDS=[['meet',/접대|거래처.*(식사|밥|선물|커피)/],['gift',/축의|조의|부의|경조|화환/],['no',/과태료|벌금|범칙금|소득세/],['ins',/건강보험|건보|장기요양|고용보험|산재/],['int',/이자/],['tel',/통신|휴대폰 요금|핸드폰 요금|인터넷|skt|kt\b|lg ?u/i],['trip',/ktx|srt|택시|버스|지하철|기차|항공|숙박|호텔|출장/i],['car',/주유|주차|기름|톨비|하이패스|자동차/],['rent',/월세|임차|임대료|작업실|공유 ?오피스|사무실/],['pc',/노트북|맥북|컴퓨터|모니터|키보드|마우스|아이폰|갤럭시|휴대폰|프린터|문구|usb|ssd/i],['ad',/광고|명함|홍보|도메인/],['edu',/책|도서|강의|수강|교육|세미나|컨퍼런스/],['sw',/구독|어도비|adobe|수수료|figma|피그마|chatgpt|claude|클라우드|호스팅|노션|notion|github|세무/i],['out',/외주/],['buy',/재료|원단|매입/]];
+const setCat=c=>{$('e-cat').value=c;$('e-pct').value=CAT[c].pct;hint()};
+const hint=()=>$('e-hint').textContent=CAT[$('e-cat').value].hint;
+$('e-what').oninput=()=>{if(catTouched)return;const h=WORDS.find(w=>w[1].test($('e-what').value));if(h&&h[0]!==$('e-cat').value)setCat(h[0])};
+$('e-cat').onchange=()=>{catTouched=true;setCat($('e-cat').value)};
+const iHint=()=>{const a=num($('i-amt').value),x=split(a,$('i-mode').value);$('i-hint').textContent=a?`떼기 전 ${won(x.gross)}원, 미리 낸 세금 ${won(x.nt+x.lt)}원`:'지급명세서 금액과 몇 원 차이가 날 수 있습니다.'};
+document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('won')){const v=num(t.value);t.value=t.value===''?'':won(v)}if(/^i-/.test(t.id))iHint()});
+$('i-mode').onchange=iHint;
+function resetForm(){edit=null;catTouched=false;const d=today().slice(0,4)===S.year?today():S.year+(today().slice(0,4)>S.year?'-12-31':'-01-01');
+ $('fe').reset();$('fi').reset();for(const k of['e','i']){const x=$(k+'-date');x.min=S.year+'-01-01';x.max=S.year+'-12-31';x.value=d;$(k+'-no').hidden=true}$('e-ok').textContent='비용 저장';$('i-ok').textContent='수입 저장';hint();iHint()}
+function submit(k,r){
+ if(!r.what.trim()||!r.amt)return toast('내용과 금액을 입력하세요.');
+ if(S.demo&&!edit)wipe();
+ if(edit){const i=S[k].findIndex(x=>x.id===edit);if(i>=0)S[k][i]={...r,id:edit}}else S[k].push({...r,id:uid()});
+ const d=r.date;save();resetForm();$((k==='exp'?'e':'i')+'-date').value=d;draw();toast('저장했습니다.')}
+$('fe').onsubmit=e=>{e.preventDefault();submit('exp',{date:$('e-date').value,what:$('e-what').value.trim(),amt:num($('e-amt').value),cat:$('e-cat').value,ev:$('e-ev').value,pct:Math.min(100,Math.max(1,+$('e-pct').value||100))})};
+$('fi').onsubmit=e=>{e.preventDefault();submit('inc',{date:$('i-date').value,what:$('i-what').value.trim(),amt:num($('i-amt').value),mode:$('i-mode').value})};
+$('e-no').onclick=$('i-no').onclick=resetForm;
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;resetForm();draw()});
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const r=S[kind].find(x=>x.id===b.dataset.id);if(!r)return;
+ if(b.dataset.a==='del'){const k=kind;S[k]=S[k].filter(x=>x!==r);if(edit===r.id)resetForm();save();draw();toast('삭제했습니다.',()=>{S[k].push(r);save();draw()})}
+ else{edit=r.id;const p=kind==='exp'?'e':'i';$(p+'-date').value=r.date;$(p+'-what').value=r.what;$(p+'-amt').value=won(r.amt);if(p==='e'){catTouched=true;$('e-cat').value=r.cat;$('e-ev').value=r.ev;$('e-pct').value=r.pct;hint()}else{$('i-mode').value=r.mode;iHint()}$(p+'-ok').textContent='수정 저장';$(p+'-no').hidden=false;$(p+'-what').focus()}};
+$('q').oninput=()=>list();
+
+function list(){
+ const q=$('q').value.trim().toLowerCase(),all=mine(kind),rows=all.filter(r=>!q||(r.what+' '+(CAT[r.cat]?.name||'')+' '+r.date).toLowerCase().includes(q));
+ $('lt').textContent=`${kind==='exp'?'비용':'수입'} ${all.length}건`;
+ const act=r=>`<td class="a"><button class="x" data-a="ed" data-id="${r.id}" aria-label="${esc(r.what)} 수정">수정</button> <button class="x" data-a="del" data-id="${r.id}" aria-label="${esc(r.what)} 삭제">삭제</button></td>`;
+ $('list').innerHTML=!all.length?`<div class="empty"><p>${kind==='exp'?'아직 쓴 비용이 없습니다. 카드 내역을 보면서 최근 것부터 하나씩 적어 보세요.':'아직 적은 수입이 없습니다. 통장에 들어온 금액 그대로 적으면 됩니다.'}</p>${S.inc.length+S.exp.length?'':'<button class="btn" id="mk">예시로 둘러보기</button>'}</div>`
+ :!rows.length?'<p class="empty">검색 결과가 없습니다.</p>':`<table class="led"><thead><tr><th>날짜</th><th>내용</th><th class="n">${kind==='exp'?'인정 금액':'떼기 전 금액'}</th><th></th></tr></thead><tbody>`+rows.map(r=>{
+  if(kind==='inc'){const x=split(r.amt,r.mode);return`<tr><td class="d">${r.date}</td><td class="t">${esc(r.what)}<br><span class="hint">미리 낸 세금 ${won(x.nt+x.lt)}원</span></td><td class="n">${won(x.gross)}원</td>${act(r)}</tr>`}
+  const g=judge(r);return`<tr><td class="d">${r.date}</td><td class="t">${esc(r.what)}<br><span class="hint">${CAT[r.cat].name}, ${EV[r.ev]}${g.ok&&r.pct<100?`, ${won(r.amt)}원의 ${r.pct}%`:''}</span>${g.msg?`<span class="bad">${g.msg}</span>`:''}</td><td class="n">${won(g.ok)}원</td>${act(r)}</tr>`}).join('')+'</tbody></table>';
+ if($('mk'))$('mk').onclick=demo}
+function wipe(){S.inc=[];S.exp=[];S.pf={};S.demo=false}
+$('undemo').onclick=()=>{wipe();save();resetForm();fields();draw()};
+function demo(){const y=S.year;S.demo=true;S.pf[y]={...P0,prior:42e6,np:24e5,sav:3e6};
+ S.inc=[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>({id:uid(),date:`${y}-${pad(m)}-25`,what:m%3?'거래처 A':'거래처 B',amt:m%3?3384500:4351500,mode:'net'}));
+ S.exp=[['01-10','노트북',2190000,'pc','card',90],['02-03','디자인 툴 구독 1년',780000,'sw','card',100],['03-15','공유 오피스 이용료 (상반기)',1800000,'rent','bill',100],['04-20','휴대폰 요금',780000,'tel','card',50],['05-11','부산 출장 KTX',119600,'trip','card',100],['06-02','거래처 식사',86000,'meet','slip',100],['07-09','건강보험료',2160000,'ins','slip',100],['08-18','로고 외주',900000,'out','slip',100],['09-15','공유 오피스 이용료 (하반기)',1800000,'rent','bill',100],['10-01','업무 관련 도서',94000,'edu','card',100],['11-12','포트폴리오 광고',350000,'ad','card',100]].map(([d,what,amt,cat,ev,pct])=>({id:uid(),date:y+'-'+d,what,amt,cat,ev,pct}));
+ save();resetForm();fields();draw()}
+
+const F=[['prior','{전년} 한 해 수입 (떼기 전, 원)','w'],['isNew','{당해}에 처음 시작했어요','c'],['job','업종코드','j'],['simple','단순경비율 기본율 (%)','r'],['over','4천만원 초과분 율 (%)','r'],['std','기준경비율 (%)','r'],['dep','부양가족 수 (배우자 제외)','n'],['kids','그중 9세 이상 자녀 (2017년생 제외)','n'],['old','70세 이상인 사람 수','n'],['dis','장애인 수','n'],['np','{당해}에 낸 국민연금 (원)','w'],['nh','노란우산 납입액 (원)','w'],['sav','연금저축 납입액 (원)','w'],['irp','IRP 납입액 (원)','w'],['spouse','소득 없는 배우자가 있어요','c'],['single','배우자 없이 자녀를 키워요','c'],['woman','부녀자공제 요건에 해당해요','c']];
+function fields(){const p=prof();$('pf').innerHTML=F.map(([k,l,t])=>[k,yr(l),t]).map(([k,l,t])=>t==='c'?`<label class="chk"><input type="checkbox" id="p-${k}" ${p[k]?'checked':''}>${l}</label>`:t==='j'?`<label>${l}<select id="p-${k}">${Object.entries(JOBS).map(([c,j])=>`<option value="${c}" ${c===p.job?'selected':''}>${c==='etc'?'':c+' '}${j[0]}</option>`).join('')}</select></label>`:`<label>${l}<input id="p-${k}" ${t==='w'?'class="won" inputmode="numeric"':`type="number" min="0" max="${t==='r'?100:15}" step="${t==='r'?.1:1}"`} value="${t==='w'?(p[k]===''||(!p[k]&&k!=='prior')?'':won(p[k])):p[k]}"></label>`).join('')}
+$('pf').oninput=e=>{const k=e.target.id.slice(2),f=F.find(x=>x[0]===k),p=prof();if(!f)return;const v=e.target.value;
+ p[k]=f[2]==='c'?e.target.checked:f[2]==='j'?v:f[2]==='w'?(k==='prior'&&!/\d/.test(v)?'':num(v)):Math.min(f[2]==='r'?100:15,Math.max(0,f[2]==='n'?Math.floor(+v||0):+v||0));
+ if(k==='job')[,p.simple,p.over,p.std]=JOBS[v],['simple','over','std'].forEach(x=>$('p-'+x).value=p[x]);
+ save();draw()};
+
+function draw(){
+ const p=prof(),c=calc(p,mine('inc'),mine('exp')),b=c.best,has=c.R>0;$('year').value=S.year;$('demo').hidden=!S.demo;
+ $('fe').hidden=kind!=='exp';$('fi').hidden=kind!=='inc';document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind));
+ $('hl').textContent=(S.demo?'예시, ':'')+(b.total<0?'돌려받을 것으로 예상되는 세금':'더 낼 것으로 예상되는 세금');$('hv').textContent=won(Math.abs(b.total))+'원';
+ $('hs').textContent=!has?'수입을 적으면 계산을 시작합니다.':`수입 ${won(c.R)}원, 인정된 비용 ${won(c.E)}원. 미리 낸 3.3%는 ${won(c.nt+c.lt)}원입니다.`;
+ const mx=Math.max(1,...c.methods.map(m=>m.fin+m.loc));
+ $('cmp').innerHTML=(has?c.methods.map(m=>`<div class="m ${m===b?'best':''}"><div><span>${m.name}${m===b&&c.methods.length>1?' (유리)':''}</span><span>${signed(m.total)}</span></div><i style="width:${Math.max(1,(m.fin+m.loc)/mx*100)}%"></i></div>`).join('')+`<p>막대는 1년 전체 세금입니다.</p>`:'')+(c.known?'':yr('<p>“세금 계산” 탭에 {전년} 수입을 적으면 경비율 신고와 비교해 드립니다.</p>'));
+ list();
+ const by={};mine('exp').forEach(e=>{const g=judge(e);if(g.ok)by[e.cat]=(by[e.cat]||0)+g.ok});const cs=Object.entries(by).sort((a,b)=>b[1]-a[1]);$('ct').hidden=!cs.length;
+ $('cats').innerHTML=cs.map(([k,v])=>`<div class="cat"><span>${CAT[k].name}</span><i style="width:${v/cs[0][1]*100}%"></i><span class="n">${won(v)}원</span></div>`).join('');
+ const ms=c.methods,L=[['수입 (떼기 전)',m=>c.R],['비용',m=>-m.cost],['소득금액',m=>m.income,1],['인적공제',m=>-m.person],['국민연금 공제',m=>-m.np],['노란우산 공제',m=>-m.nh],['과세표준',m=>m.base,1],['산출세액',m=>m.calc],['자녀 세액공제',m=>-m.kid],['연금계좌 세액공제',m=>-m.pens],['표준 세액공제',m=>-m.stdc],['전자신고 세액공제',m=>-m.efile],['무기장 가산세',m=>m.pen1],['증빙불비 가산세',m=>m.pen2],['소득세 결정액',m=>m.fin,1],['미리 낸 소득세 3%',m=>-c.nt],['소득세 정산',m=>m.due,1],['지방소득세 정산',m=>m.locDue],['합계 (−는 환급)',m=>m.total,1]].filter(l=>l[2]||ms.some(m=>l[1](m)));
+ $('steps').innerHTML=`<table><thead><tr><th>항목</th>${ms.map(m=>`<th class="n">${m.name}</th>`).join('')}</tr></thead><tbody>${L.map(l=>`<tr class="${l[2]?'sum':''}"><td>${l[0]}</td>${ms.map(m=>`<td class="n">${won(l[1](m)).replace('-','−').replace(/^−0$/,'0')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const w=[];if(!c.known)w.push('{전년} 수입을 적어야 신고 유형과 가산세를 판단할 수 있습니다.');
+ if(c.dbl)w.push('{전년} 수입이 7,500만원 이상이면 복식부기 의무자입니다. 간편장부로 신고하면 가산세가 있어 세무사 상담을 권합니다. 여기서는 장부 계산만 보여 줍니다.');
+ else if(c.known)w.push(c.simpleOk?'단순경비율로 신고할 수 있는 규모입니다.':'단순경비율 대상이 아니어서 기준경비율과 비교합니다. 기준경비율은 매입비·임차료·인건비의 적격증빙만 따로 인정합니다.');
+ if(!c.small&&!c.dbl)w.push('{전년} 수입이 4,800만원 이상이면 장부 없이 신고할 때 산출세액의 20%가 가산됩니다.');
+ if(c.known&&!p.simple)w.push('업종 경비율을 입력해야 경비율 방식을 비교할 수 있습니다.');
+ w.push('경비율은 2025년 귀속 참고값이니 홈택스에서 내 업종 값을 확인해 고치세요.');$('warns').textContent=yr(w.join(' '));
+ const y=+S.year+1;$('ft').textContent=`${y}년 5월 1일부터 5월 31일 사이에 신고합니다`;$('fd').textContent=has?`현재 기록으로는 ${b.name} 신고가 ${ms.length>1?'가장 유리하고, ':''}${signed(b.total)}입니다.`:'수입과 비용을 적으면 신고할 숫자가 여기에 정리됩니다.';
+ const acc={};mine('exp').forEach(e=>{const g=judge(e);if(g.ok)acc[CAT[e.cat].acc]=(acc[CAT[e.cat].acc]||0)+g.ok});
+ const T=[['총수입금액',c.R],['기납부 소득세 (원천징수)',c.nt],['기납부 지방소득세',c.lt],...(b.id==='book'?[...Object.entries(acc),['필요경비 합계',c.E]]:b.id==='std'?[['주요경비 합계',c.M]]:[]),['소득금액',b.income],['국민연금보험료',p.np],['노란우산 납입액',p.nh],['연금계좌 납입액',p.sav+p.irp]].filter(t=>t[1]);
+ $('copy').innerHTML=has?`<table><tbody>${T.map(t=>`<tr><td>${t[0]}</td><td class="n">${won(t[1])}원</td><td class="n"><button class="x" data-c="${t[1]}" aria-label="${t[0]} 복사">복사</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">아직 옮길 숫자가 없습니다.</p>';
+ const ex=mine('exp').map(e=>[e,judge(e)]),cut=ex.filter(([e,g])=>!g.ok&&e.cat!=='no'),chk=[];
+ if(cut.length)chk.push(`비용으로 인정되지 않은 내역이 ${cut.length}건, ${won(cut.reduce((a,x)=>a+x[0].amt,0))}원 있습니다. 카드 전표나 현금영수증을 찾을 수 있는지 확인하세요.`);
+ if(c.pen)chk.push(`3만원이 넘는데 간이영수증·이체내역뿐인 비용이 ${won(c.pen)}원입니다. ${c.small?'{전년} 수입 4,800만원 미만이면 가산세는 없지만 거래 사실을 보여 줄 자료를 보관하세요.':'2% 가산세를 계산에 넣었습니다.'}`);
+ if(!mine('exp').some(e=>e.cat==='ins'))chk.push('지역가입자로 낸 건강보험료가 있으면 비용에 추가하세요. 장부로 신고할 때 인정됩니다.');
+ if(!p.np)chk.push('{당해}에 낸 국민연금은 전액 소득공제됩니다. 금액을 입력했는지 확인하세요.');
+ chk.push('모든 거래처의 수입을 적었는지 확인하세요. 거래처는 지급 내역을 국세청에 따로 제출합니다.');
+ $('check').innerHTML=chk.map(x=>`<li>${yr(x)}</li>`).join('')}
+$('copy').onclick=async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.c);toast('복사했습니다.')}catch{toast('복사하지 못했습니다. 숫자를 직접 옮겨 적으세요.')}};
+$('year').onchange=()=>{S.year=$('year').value;save();resetForm();fields();draw()};
+
+// 파일
+let dl=null;const inClaude=!!window.claude?.use;if(inClaude)window.claude.use('downloads').then(d=>dl=d).catch(()=>{});
+async function out(name,data){if(inClaude){if(!dl)return toast('이 화면에서는 파일을 저장할 수 없습니다. 잠시 뒤 다시 눌러 보세요.');try{await dl.save({filename:name,data});toast('파일을 저장했습니다.')}catch(e){toast(e?.code==='declined'?'저장을 취소했습니다.':'파일을 저장하지 못했습니다.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const cell=v=>{v=String(v);if(/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+$('csv').onclick=()=>{const rows=[...mine('inc').map(r=>[r.date,'매출',r.what,split(r.amt,r.mode).gross,'',r.mode==='none'?'원천징수 없음':'3.3% 원천징수']),...mine('exp').map(r=>{const g=judge(r);return[r.date,CAT[r.cat].acc,r.what,'',g.ok,[EV[r.ev],`지출액 ${r.amt}원 중 업무 ${r.pct}%`,g.msg].filter(Boolean).join(' / ')]})].sort((a,b)=>a[0].localeCompare(b[0]));
+ out(`간편장부_${S.year}.csv`,'\ufeff'+[['일자','계정과목','거래내용','수입','비용','비고'],...rows].map(r=>r.map(cell).join(',')).join('\r\n'))};
+$('bak').onclick=()=>out(`종소세장부_백업_${today()}.json`,JSON.stringify(S,null,1));
+$('res').onclick=()=>$('resf').click();
+$('resf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!Array.isArray(o?.inc)||!Array.isArray(o?.exp))throw 0;const old=S;S=clean(o);save();resetForm();fields();draw();toast(`백업을 불러왔습니다. 수입 ${S.inc.length}건, 비용 ${S.exp.length}건.`,()=>{S=old;save();resetForm();fields();draw()})}catch{toast('이 프로그램의 백업 파일이 아닙니다.')}};
+
+const tab=()=>{const h=location.hash.slice(1),t=['ledger','tax','file'].includes(h)?h:'ledger';document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));for(const x of['ledger','tax','file'])$('s-'+x).hidden=x!==t};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t;tab()});addEventListener('hashchange',tab);
+// 새 버전이 올라와도 쓰던 입력칸은 유지
+const DR=['e-date','e-what','e-amt','e-cat','e-ev','e-pct','i-date','i-what','i-amt','i-mode'];
+resetForm();fields();tab();draw();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({kind,edit,catTouched,d:DR.map(i=>$(i).value)}));
+const back=d=>{if(!d?.d)return;kind=d.kind==='inc'?'inc':'exp';edit=S[kind].some(r=>r.id===d.edit)?d.edit:null;catTouched=!!d.catTouched;DR.forEach((i,n)=>$(i).value=d.d[n]);if(edit){const k=kind==='exp'?'e':'i';$(k+'-ok').textContent='수정 저장';$(k+'-no').hidden=false}hint();iHint();draw()};
+if(hot?.ready)hot.ready(back);else back(hot?.data);
+}
+</script>
+</body>
+</html>
