@@ -21,33 +21,19 @@
     emp: true, half: false, free: true, daily: false, other: false, payroll: false, inv: false,
     revenue: 0, rental: false, extra: ''
   };
-  const DEF_ME = { salary: true, twoJobs: false, abroad: false, biz: false, rent: false, fin: false, etc: false, pension: false, faithful: false };
 
   const L = (law, art) => ({ t: `${law} ${art}`, u: `https://www.law.go.kr/법령/${law.replace(/ /g, '%20')}/${art.split(' ')[0]}` });
-
-  // 종합소득세 신고 대상 판정
-  function needIncome(me) {
-    const why = [];
-    if (me.biz) why.push('사업소득이 있습니다. 적자여도 신고해야 다음 해로 넘길 수 있습니다.');
-    if (me.rent) why.push('주택 등 임대소득이 있습니다. 주택임대 수입이 2천만원 이하여도 신고합니다.');
-    if (me.twoJobs) why.push('두 곳 이상에서 받은 급여를 합산해 연말정산하지 않았습니다.');
-    if (me.abroad) why.push('해외 본사 등에서 원천징수 없이 받은 급여·주식보상은 국내 연말정산에 들어가지 않습니다.');
-    if (me.fin) why.push('이자·배당 합계가 연 2천만원을 넘습니다.');
-    if (me.etc) why.push('기타소득금액(필요경비를 뺀 금액)이 연 300만원을 넘습니다.');
-    if (me.pension) why.push('사적연금 수령액이 연 1,500만원을 넘습니다.');
-    return { need: why.length > 0, why };
-  }
 
   const bookName = c => c.type === 'branch' ? '본점' : '법인';
 
   // 법정기한이 from~to 안에 드는 일정을 만든다. id는 귀속기간 기준이라 설정을 바꿔도 유지된다.
-  function events(from, to, cfg, me) {
-    const c = { ...DEF, ...cfg }, p = { ...DEF_ME, ...me }, out = [];
+  function events(from, to, cfg) {
+    const c = { ...DEF, ...cfg }, out = [];
     const extra = (c.extra || '').match(/\d{4}-\d{2}-\d{2}/g) || [];
     const ev = (id, nominal, o) => {
       const due = o.fixed ? nominal : shift(nominal, extra);
       if (due < from || due > to) return;
-      out.push({ id, nominal, due, who: '법인', site: '홈택스', guess: +due.slice(0, 4) > LAST_HOL, checks: [], ...o });
+      out.push({ id, nominal, due, site: '홈택스', guess: +due.slice(0, 4) > LAST_HOL, checks: [], ...o });
     };
     const y0 = +from.slice(0, 4) - 1, y1 = +to.slice(0, 4);
     const isBr = c.type === 'branch', isFo = c.type === 'foreign';
@@ -101,19 +87,6 @@
       if (c.other) ev(`ps2-${y}`, eom(y + 1, 2), { t: '지급명세서 제출 (이자·배당·기타소득)', sub: `${y}년 지급분`, law: L('소득세법', '제164조'), checks: ['지급 내역 대조'], note: '늦으면 지급액의 1%(3개월 안에 내면 0.5%)가 가산세입니다.' });
       if (c.emp || c.free) ev(`ps3-${y}`, ymd(y + 1, 3, 10), { t: '지급명세서 제출 (근로·퇴직·사업소득)', sub: `${y}년 지급분`, key: 1, law: L('소득세법', '제164조'), checks: ['근로소득 지급명세서', '퇴직자 지급명세서', '사업소득은 매월 간이지급명세서를 냈다면 생략 가능'], note: '늦으면 지급액의 1%(3개월 안에 내면 0.5%)가 가산세입니다.' });
       ev(`rt-${y}`, ymd(y, 8, 31), { t: '주민세 사업소분 신고·납부', sub: `${y}년분`, site: '위택스', note: '7월 1일 현재 사업소마다 냅니다. 지사 관할 지자체를 확인하세요. 납부서를 받아 기한 안에 내면 신고한 것으로 봅니다.', law: L('지방세법', '제83조'), checks: ['지사 사업소 연면적 확인'] });
-      // 개인
-      const inc = needIncome(p), P = { who: '개인' };
-      if (inc.need) {
-        const d = p.faithful ? ymd(y + 1, 6, 30) : ymd(y + 1, 5, 31), fl = p.faithful ? ' (성실신고)' : '';
-        ev(`pit-${y}`, d, { ...P, t: '종합소득세 신고·납부' + fl, sub: `${y}년 귀속`, key: 1, note: '근로소득만 연말정산했더라도 다른 소득과 합쳐 다시 계산합니다. 1천만원이 넘으면 2개월 안에 나눠 낼 수 있습니다.', law: p.faithful ? L('소득세법', '제70조의2') : L('소득세법', '제70조'), checks: ['홈택스 신고도움서비스 확인', '근로소득 원천징수영수증 받기', '소득별 증빙 모으기', '신고서 제출', '환급 계좌 확인'] });
-        ev(`pil-${y}`, d, { ...P, t: '개인지방소득세 신고·납부', sub: `${y}년 귀속`, site: '위택스', note: '종합소득세를 신고한 뒤 이어서 따로 신고합니다. 납부서를 받아 기한 안에 내면 신고한 것으로 봅니다.', law: L('지방세법', '제95조'), checks: ['종합소득세 신고 후 위택스로 이동해 제출'] });
-        ev(`pip-${y}`, eom(y, 11), { ...P, t: '종합소득세 중간예납', sub: `${y}년 1~6월분`, note: '11월에 고지서가 오면 냅니다. 전년도에 낸 세액의 절반입니다. 고지서가 없으면 대개 할 일이 없습니다.', law: L('소득세법', '제65조'), checks: ['고지서 확인 후 납부', '상반기 소득이 크게 줄었다면 추계액 신고 검토'], opt: 1 });
-      }
-      if (p.biz) {
-        const n = '일반과세 개인사업자 기준입니다. 면세사업자는 2월 10일까지 사업장 현황신고를 합니다.';
-        ev(`pvat-${y}-1`, ymd(y, 7, 25), { ...P, t: '개인사업 부가세 확정신고', sub: `${y}년 1기`, note: n, law: L('부가가치세법', '제49조'), checks: ['매출·매입 자료 확인'] });
-        ev(`pvat-${y}-2`, ymd(y + 1, 1, 25), { ...P, t: '개인사업 부가세 확정신고', sub: `${y}년 2기`, note: n, law: L('부가가치세법', '제49조'), checks: ['매출·매입 자료 확인'] });
-      }
     }
     return out.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1);
   }
@@ -193,10 +166,10 @@
     const fold = s => { let o = '', n = 0; for (const ch of s) { const b = ch.codePointAt(0) > 0xffff ? 4 : ch.charCodeAt(0) > 0x7ff ? 3 : ch.charCodeAt(0) > 0x7f ? 2 : 1; if (n + b > 73) { o += '\r\n '; n = 1; } o += ch; n += b; } return o; };
     const d = s => s.replace(/-/g, ''), al = (t, x) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + enc(x), 'TRIGGER:' + t, 'END:VALARM'];
     const o = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tax-desk//KR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:세금 신고 일정'];
-    for (const e of list) o.push('BEGIN:VEVENT', `UID:${e.id}@tax-desk`, 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d(e.due), 'DTEND;VALUE=DATE:' + d(add(e.due, 1)), 'SUMMARY:' + enc(`[${e.who}] ${e.t}`), 'DESCRIPTION:' + enc(`${e.sub}\n${e.site}\n${e.note || ''}`), 'TRANSP:TRANSPARENT', ...al('-P6DT15H', `7일 전: ${e.t}`), ...al('-PT15H', `내일 마감: ${e.t}`), 'END:VEVENT');
+    for (const e of list) o.push('BEGIN:VEVENT', `UID:${e.id}@tax-desk`, 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d(e.due), 'DTEND;VALUE=DATE:' + d(add(e.due, 1)), 'SUMMARY:' + enc(`[세금] ${e.t}`), 'DESCRIPTION:' + enc(`${e.sub}\n${e.site}\n${e.note || ''}`), 'TRANSP:TRANSPARENT', ...al('-P6DT15H', `7일 전: ${e.t}`), ...al('-PT15H', `내일 마감: ${e.t}`), 'END:VEVENT');
     return [...o, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
   }
 
-  const api = { ymd, eom, add, dow, diff, shift, events, needIncome, judge, entLimit, car, fiscal, ics, CATS, EVS, DEF, DEF_ME };
+  const api = { ymd, eom, add, dow, diff, shift, events, judge, entLimit, car, fiscal, ics, CATS, EVS, DEF };
   if (typeof module !== 'undefined') module.exports = api; else root.TAX = api;
 })(typeof self !== 'undefined' ? self : this);

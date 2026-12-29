@@ -1,6 +1,6 @@
 // 실행: node --test tax/logic.test.js
 const test = require('node:test'), A = require('node:assert/strict'), T = require('./logic.js');
-const all = (c = {}, me = {}) => T.events('2027-01-01', '2027-12-31', c, me);
+const all = (c = {}) => T.events('2027-01-01', '2027-12-31', c);
 const due = (l, id) => l.find(e => e.id === id)?.due;
 
 test('기한이 주말·공휴일이면 다음 평일', () => {
@@ -32,12 +32,6 @@ test('간이지급명세서: 근로소득은 2027년 지급분부터 매월', ()
   const l = all({ free: false }).filter(e => e.id.startsWith('slip'));
   A.equal(l.length, 12); A.match(l[0].sub, /7~12월분/); A.match(l[1].sub, /2027년 1월/);
   A.equal(all({ half: true }).filter(e => e.id.startsWith('wht')).length, 2);
-});
-test('종합소득세 대상과 기한', () => {
-  A.equal(T.needIncome({ salary: true }).need, false);
-  A.equal(due(all(), 'pit-2026'), undefined);
-  A.equal(due(all({}, { abroad: true }), 'pit-2026'), '2027-05-31');
-  A.equal(due(all({}, { biz: true, faithful: true }), 'pit-2026'), '2027-06-30');
 });
 test('비용 판정', () => {
   const j = o => T.judge({ book: 'corp', memo: 'x', ...o }, {});
