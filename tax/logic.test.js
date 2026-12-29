@@ -62,3 +62,65 @@ test('사업연도·캘린더 파일', () => {
   A.ok(s.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
   A.equal(s.match(/BEGIN:VEVENT/g).length, all().length);
 });
+test('부가세 공제 선택', () => {
+  const j = o => T.judge({ cat: 'supply', ev: 'corp', amt: 110000, memo: 'x', ...o }, {});
+  A.deepEqual([j({ claim: false }).vat, j({ claim: false }).deduct, j({ claim: false }).skip], [0, 100000, 10000]); // 포기한 부가세는 비용도 아니다
+  A.deepEqual([j({ taxed: false }).vat, j({ taxed: false }).deduct], [0, 110000]);
+  A.equal(j({ vatAmt: 9000 }).vat, 9000);
+  A.deepEqual([j({ amt: -110000 }).vat, j({ amt: -110000 }).deduct], [-10000, -100000]);
+  A.equal(T.judge({ cat: 'ent', ev: 'pcard', amt: -50000 }, {}).deduct, 0); // 원거래가 불인정이면 취소도 0
+  A.equal(j({ cat: 'todo' }).deduct, 0); A.equal(j({ cat: 'todo' }).vat, 0);
+  A.match(T.vatWhy({ cat: 'car', ev: 'corp' }, {}), /승용차/); A.equal(T.vatWhy({ cat: 'meal', ev: 'corp' }, {}), '');
+});
+const E = (date, amt, o) => ({ date, amt, cat: 'supply', ev: 'corp', book: 'corp', ...o }), I = (date, amt, kind = 'inv') => ({ date, amt, kind });
+test('부가세 납부·환급', () => {
+  let r = T.vatReport('vat-2027-1f', [E('2027-05-01', 1100000)], [I('2027-04-01', 5500000), I('2027-03-31', 99e6)], {});
+  A.deepEqual([r.out, r.inn, r.result, r.state], [500000, 100000, 400000, 'pay']);
+  r = T.vatReport('vat-2027-1p', [E('2027-02-01', 1100000)], [I('2027-02-01', 110000)], {});
+  A.deepEqual([r.result, r.state], [-90000, 'carry']);                                   // 예정신고 때는 돌려주지 않는다
+  r = T.vatReport('vat-2027-1f', [E('2027-02-01', 1100000)], [I('2027-02-01', 110000), I('2027-04-01', 330000)], {});
+  A.deepEqual([r.carry, r.result, r.state, r.due, r.by], [90000, -60000, 'refund', '2027-07-26', '2027-08-25']);
+  r = T.vatReport('vat-2027-1p', [E('2027-02-01', 1100000)], [I('2027-02-01', 1e6, 'zero')], {});
+  A.deepEqual([r.state, r.early, r.by], ['refund', true, '2027-05-11']);
+  r = T.vatReport('vat-2027-1f', [], [I('2027-01-05', 1100000)], { vatSmall: true }, 30000);
+  A.deepEqual([r.result, r.from], [70000, '2027-01-01']);
+  r = T.vatReport('vat-2027-1f', [], [I('2027-04-05', 1e6, 'exempt'), I('2027-04-05', 1e6, 'out')], {});
+  A.deepEqual([r.out, r.sales, r.nIn], [0, 1e6, 1]);
+  A.equal(T.vatId('2027-12-31'), 'vat-2027-2f'); A.equal(T.vatId('2027-09-30'), 'vat-2027-2p'); A.equal(T.vatId('2027-03-01', true), 'vat-2027-1f');
+});
+test('법인세율', () => {
+  A.deepEqual(T.corpTax(3e8, false, '2027-01-01'), { nat: 4e7, loc: 4e6 });
+  A.equal(T.corpTax(3e8, true, '2027-01-01').nat, 6e7); A.equal(T.corpTax(3e8, false, '2025-01-01').nat, 37e6);
+  A.equal(T.corpTax(3e11, false, '2027-01-01').nat, 655.8e8); A.equal(T.corpTax(-1).nat, 0);
+});
+test('값 읽기', () => {
+  A.deepEqual(['1,200원', '-3,000', '(500)', '△70', '', 'abc'].map(T.toNum), [1200, -3000, -500, -70, null, null]);
+  A.deepEqual(['2027.01.03 12:30', '27/1/3', '20270103', '2027년 1월 3일', 46390, '12.30', '01/02', '2027-13-01'].map(x => T.toDate(x, '2027-01-05')), ['2027-01-03', '2027-01-03', '2027-01-03', '2027-01-03', '2027-01-03', '2026-12-30', '2027-01-02', null]);
+});
+test('카드내역 읽기', () => {
+  const s = [['법인카드 이용내역'], ['조회기간', '2027.01.01~2027.01.31'], ['승인일자', '승인번호', '가맹점명', '승인금액', '부가세', '상태', '업종'],
+    ['2027.01.03', '111', '스타벅스 강남점', '11,000', '1,000', '정상', '커피전문점'], ['2027.01.03', '112', '카카오T 택시', '15,000', '0', '정상', ''],
+    ['2027.01.04', '113', '알파문구', '22,000', '2,000', '정상', ''], ['2027.01.05', '113', '알파문구', '-22,000', '-2,000', '취소', ''],
+    ['2027.01.06', '115', '모르는가게', '33,000', '3,000', '정상', ''], ['2027.01.07', '116', '다이소', '-5,500', '-500', '취소', ''],
+    ['', '', '합계', '54,500', '', '', '']];
+  const r = T.readSheets([[['표지']], s], 'corp', '2027-01-31', {});
+  A.deepEqual(r.rows.map(x => [x.doc.shop, x.doc.cat, x.doc.amt]), [['다이소', 'supply', -5500], ['모르는가게', 'todo', 33000], ['스타벅스 강남점', 'meal', 11000], ['카카오T 택시', 'trip', 15000]]);
+  A.deepEqual([r.cut, r.bad], [2, 0]);
+  const have = Object.fromEntries(r.rows.map(x => [x.id, x.doc])), again = T.readSheets([s], 'corp', '2027-01-31', have);
+  A.ok(again.rows.every(x => x.dup === 2 && !x.on));
+  have[r.rows[1].id] = { ...r.rows[1].doc, cat: 'fee' };                                   // 고른 항목을 기억한다
+  A.equal(T.readSheets([[['이용일', '이용하신곳', '이용금액'], ['2027-01-09', '모르는가게', 1000]]], 'corp', '2027-01-31', have).rows[0].doc.cat, 'fee');
+  A.equal(T.readSheets([[['a', 'b']]], 'corp', '2027-01-31', {}).found, false);
+});
+test('같은 가게 같은 금액 두 건, 상태만 취소인 줄', () => {
+  const h = ['이용일자', '가맹점명', '이용금액', '취소여부'], g = b => T.readSheets([[h, ...b]], 'corp', '2027-01-31', {});
+  let r = g([['2027-01-02', 'A식당', 9000, ''], ['2027-01-02', 'A식당', 9000, '']]); A.equal(new Set(r.rows.map(x => x.id)).size, 2);
+  r = g([['2027-01-02', 'A식당', 9000, ''], ['2027-01-02', 'A식당', 9000, '취소']]); A.equal(r.rows.length, 1); A.equal(r.rows[0].on, false);
+  r = T.readSheets([[['이용일자', '가맹점명', '이용금액', '국내외구분'], ['2027-01-02', 'OPENAI', 30000, '해외']]], 'corp', '2027-01-31', {}); A.equal(r.rows[0].doc.taxed, false);
+});
+test('홈택스 세금계산서 읽기', () => {
+  const h = ['작성일자', '승인번호', '발급일자', '공급자사업자등록번호', '상호', '대표자명', '공급받는자사업자등록번호', '상호', '합계금액', '공급가액', '세액', '전자세금계산서분류', '전자세금계산서종류', '품목명'];
+  const s = [['매출'], h, ['2027-01-31', 'x', '2027-02-05', '1', '우리회사', '', '2', '고객사', 1100000, 1000000, 100000, '세금계산서', '일반', '용역'], ['2027-01-31', 'y', '2027-02-05', '1', '우리회사', '', '3', '해외', 500000, 500000, 0, '세금계산서', '영세율', '수출']];
+  const r = T.readSheets([s], 'sinv', '2027-02-10', {}); A.deepEqual(r.rows.map(x => [x.doc.date, x.doc.shop, x.doc.kind, T.incVat(x.doc)]), [['2027-01-31', '고객사', 'inv', 100000], ['2027-01-31', '해외', 'zero', 0]]);
+  const p = T.readSheets([s], 'inv', '2027-02-10', {}); A.equal(p.rows[0].doc.shop, '우리회사'); A.equal(T.judge(p.rows[0].doc, {}).vat, 0); // 항목 미정이면 아직 공제하지 않는다
+});
